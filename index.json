@@ -8,7 +8,7 @@
       "description": "Importe emojis customizados (imagens ou fonte) e use no Discord.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.1": {
@@ -52,6 +52,27 @@
               "optional": true
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customemojis@1.0.3.zip",
+          "sha256": "a7552207349b9a990d331b21b60c87bffbf12d1c382d8911be435af15db620e2",
+          "size": 3040,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
         }
       }
     },
@@ -60,13 +81,34 @@
       "description": "Importe fontes .ttf e use a fonte do sistema.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.2": {
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customfonts@1.0.2.zip",
           "sha256": "f1e6d2d8ff01bad9322bcac3b470220e128fd25ce8045f79de15d14b0b87dda7",
           "size": 2822,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
+        },
+        "1.0.3": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customfonts@1.0.3.zip",
+          "sha256": "35097bf26701284dc9ddf093d269b1da5aa940ec95634f74f804e48699286926",
+          "size": 2808,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -91,7 +133,7 @@
       "description": "System file picker (SAF) para plugins escolherem arquivos/pastas locais.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -111,6 +153,19 @@
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/file-picker@1.0.1.zip",
           "sha256": "8c32bd8a7be4a65b9a1599647e6149b4fbbed0d9bf79470b8b50c2dd975f79d5",
           "size": 9605,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/file-picker@1.0.2.zip",
+          "sha256": "6e57aa1776282cceb77a3b63d8bb68c4b8e0b272474e2efe3468acf96f0dd995",
+          "size": 9617,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
