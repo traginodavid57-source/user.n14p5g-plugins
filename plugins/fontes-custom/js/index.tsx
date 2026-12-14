@@ -15,6 +15,7 @@ import type { ComponentProps } from 'react'
 
 const { Button, IconButton, TableRow, TableRowGroup, TextInput } = Design
 const TrashIcon = getAssetIdByName('TrashIcon')!
+const FolderIcon = getAssetIdByName('FolderIcon')!
 const Group = 'custom-fonts'
 const Weights = { Normal: 400, Medium: 500, Semibold: 600, Bold: 700, ExtraBold: 800 }
 
@@ -22,9 +23,16 @@ interface Storage {
   fonts: Record<string, { name: string; path: string }>
 }
 
+interface FilePickerApi {
+  pickFile: (mimeTypes: string[]) => Promise<string>
+  pickFolder: () => Promise<string>
+  isAvailable: boolean
+}
+
 let storage: JsonStorage<Storage>
 let manifest: PluginManifest
 let themes: ThemesApi
+let filePicker: FilePickerApi | null = null
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
@@ -103,6 +111,22 @@ function Settings({ api: { jsonStorage } }: Props) {
   const [source, setSource] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const pickFile = async () => {
+    if (!filePicker?.isAvailable) {
+      toast(new Error('Plugin file-picker não instalado. Instale "File Picker" para escolher arquivos locais.'))
+      return
+    }
+    setBusy(true)
+    try {
+      const uri = await filePicker.pickFile(['font/ttf', 'application/octet-stream'])
+      setSource(uri)
+    } catch (e) {
+      if (e instanceof Error && e.message !== 'User cancelled') toast(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const add = () => {
     setBusy(true)
     importFont(name.trim(), source.trim())
@@ -118,17 +142,28 @@ function Settings({ api: { jsonStorage } }: Props) {
       <Page>
         <TextInput label="Nome da fonte" value={name} onChange={setName} size="md" />
         <TextInput
-          label="URL ou caminho do .ttf"
+          label="URL ou arquivo .ttf"
           value={source}
           onChange={setSource}
-          placeholder="https://.../fonte.ttf ou /storage/.../fonte.ttf"
+          placeholder="https://.../fonte.ttf ou use o botão 'Escolher arquivo'"
           size="md"
         />
+        {filePicker?.isAvailable && (
+          <Button
+            text="Escolher arquivo .ttf"
+            variant="secondary"
+            icon={<IconButton icon={FolderIcon} size="sm" />}
+            disabled={busy}
+            onPress={pickFile}
+            style={{ marginTop: 8 }}
+          />
+        )}
         <Button
           text="Importar fonte"
           variant="primary"
           disabled={busy || !name.trim() || !source.trim()}
           onPress={add}
+          style={{ marginTop: 8 }}
         />
         <TableRowGroup title="Fontes importadas">
           {!fonts.length && <TableRow label="Nenhuma fonte importada" disabled />}
@@ -147,6 +182,17 @@ function Settings({ api: { jsonStorage } }: Props) {
             />
           ))}
         </TableRowGroup>
+        {!filePicker?.isAvailable && (
+          <Page>
+            <TextInput
+              label="Dica"
+              value="Instale o plugin 'File Picker' (file-picker) para escolher arquivos .ttf locais pelo seletor do sistema."
+              disabled
+              multiline
+              size="sm"
+            />
+          </Page>
+        )}
       </Page>
     </ScrollView>
   )
@@ -158,6 +204,12 @@ export default plugin<{ jsonStorage: Storage }>({
     storage = api.jsonStorage
     manifest = api.plugin.manifest
     themes = api.themes
+
+    // Try to get file-picker API
+    try {
+      const fp = await api.plugin.getApi('file-picker') as { filePicker: FilePickerApi } | null
+      if (fp?.filePicker) filePicker = fp.filePicker
+    } catch {}
 
     themes.registerGroup(Group, { name: 'Fontes Custom' })
     registerSystem()

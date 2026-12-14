@@ -30,9 +30,16 @@ interface Storage {
   packs: Record<string, EmojiPack>
 }
 
+interface FilePickerApi {
+  pickFile: (mimeTypes: string[]) => Promise<string>
+  pickFolder: () => Promise<string>
+  isAvailable: boolean
+}
+
 let storage: JsonStorage<Storage>
 let manifest: PluginManifest
 let themes: ThemesApi
+let filePicker: FilePickerApi | null = null
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
@@ -125,6 +132,24 @@ function Settings({ api: { jsonStorage } }: Props) {
   const [type, setType] = useState<'images' | 'font'>('images')
   const [busy, setBusy] = useState(false)
 
+  const pickFileOrFolder = async () => {
+    if (!filePicker?.isAvailable) {
+      toast(new Error('Plugin file-picker não instalado. Instale "File Picker" para escolher arquivos/pastas locais.'))
+      return
+    }
+    setBusy(true)
+    try {
+      const uri = type === 'images'
+        ? await filePicker.pickFolder()
+        : await filePicker.pickFile(['font/ttf', 'font/otf', 'application/octet-stream'])
+      setSource(uri)
+    } catch (e) {
+      if (e instanceof Error && e.message !== 'User cancelled') toast(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const add = () => {
     setBusy(true)
     const promise = type === 'images'
@@ -152,19 +177,30 @@ function Settings({ api: { jsonStorage } }: Props) {
           ]}
         />
         <TextInput
-          label={type === 'images' ? 'URL ou caminho da pasta de PNGs' : 'URL ou caminho do arquivo .ttf/.otf'}
+          label={type === 'images' ? 'URL ou pasta de PNGs' : 'URL ou arquivo .ttf/.otf'}
           value={source}
           onChange={setSource}
           placeholder={type === 'images'
-            ? 'https://.../emoji-folder/ ou /storage/.../emoji-folder/'
-            : 'https://.../emoji.ttf ou /storage/.../emoji.ttf'}
+            ? 'https://.../emoji-folder/ ou use "Escolher pasta"'
+            : 'https://.../emoji.ttf ou use "Escolher arquivo"'}
           size="md"
         />
+        {filePicker?.isAvailable && (
+          <Button
+            text={type === 'images' ? 'Escolher pasta' : 'Escolher arquivo'}
+            variant="secondary"
+            icon={<IconButton icon={FolderIcon} size="sm" />}
+            disabled={busy}
+            onPress={pickFileOrFolder}
+            style={{ marginTop: 8 }}
+          />
+        )}
         <Button
           text={`Importar ${type === 'images' ? 'pasta de emojis' : 'fonte de emojis'}`}
           variant="primary"
           disabled={busy || !name.trim() || !source.trim()}
           onPress={add}
+          style={{ marginTop: 8 }}
         />
         <TableRowGroup title="Packs importados">
           {!packs.length && <TableRow label="Nenhum pack importado" disabled />}
@@ -187,12 +223,23 @@ function Settings({ api: { jsonStorage } }: Props) {
         <Page>
           <TextInput
             label="Info"
-            value="Nomes dos arquivos PNG: emoji-1f600.png (sem fe0f). Fonte: .ttf/.otf com glifos de emoji. Requer reload do Discord para aplicar."
+            value="PNGs: nomeie como emoji-1f600.png (sem fe0f). Fonte: .ttf/.otf com glifos de emoji. Requer reload do Discord para aplicar."
             disabled
             multiline
             size="sm"
           />
         </Page>
+        {!filePicker?.isAvailable && (
+          <Page>
+            <TextInput
+              label="Dica"
+              value="Instale o plugin 'File Picker' (file-picker) para escolher pastas/arquivos locais pelo seletor do sistema."
+              disabled
+              multiline
+              size="sm"
+            />
+          </Page>
+        )}
       </Page>
     </ScrollView>
   )
@@ -204,6 +251,12 @@ export default plugin<{ jsonStorage: Storage }>({
     storage = api.jsonStorage
     manifest = api.plugin.manifest
     themes = api.themes
+
+    // Try to get file-picker API
+    try {
+      const fp = await api.plugin.getApi('file-picker') as { filePicker: FilePickerApi } | null
+      if (fp?.filePicker) filePicker = fp.filePicker
+    } catch {}
 
     themes.registerGroup(Group, { name: 'Emojis Custom' })
 

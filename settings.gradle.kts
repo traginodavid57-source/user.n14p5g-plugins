@@ -38,9 +38,15 @@ dependencyResolutionManagement {
             }
         }
     }
+    versionCatalogs {
+        create("libs") {
+            from(files("gradle/libs.versions.toml"))
+        }
+    }
 }
 
 rootProject.name = "user.n14p5g-plugins"
 
+include("plugins:file-picker")
 include("plugins:fontes-custom")
 include("plugins:emojis-custom")
