@@ -40,7 +40,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 37
+          api-level: 36
           ndk-version: r27b
           build-tools: 34.0.0
 

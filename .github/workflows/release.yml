@@ -92,7 +92,7 @@ jobs:
       - name: Install Android packages
         run: |
           sdkmanager --licenses <<< 'y'
-          sdkmanager "platforms;android-37" "build-tools;34.0.0" "ndk;27.1.12297006"
+          sdkmanager "platforms;android-36" "build-tools;34.0.0" "ndk;27.1.12297006"
 
       - name: Configure GitHub Packages
         run: |

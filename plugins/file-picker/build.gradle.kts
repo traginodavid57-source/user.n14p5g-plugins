@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "user.n14p5g.filepicker"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24
