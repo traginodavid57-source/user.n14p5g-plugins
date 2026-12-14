@@ -44,6 +44,7 @@ jobs:
               git config user.name "github-actions[bot]"
               git config user.email "github-actions[bot]@users.noreply.github.com"
               git commit -m "Initial pool"
+              git remote add origin https://github.com/${{ github.repository }}
               git push origin ${{ env.POOL_BRANCH }} --force
               cd ..
             fi
@@ -59,6 +60,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git commit -m "Initial pool"
+            git remote add origin https://github.com/${{ github.repository }}
             git push origin ${{ env.POOL_BRANCH }}
             cd ..
           fi
