@@ -30,6 +30,23 @@ jobs:
           if git ls-remote --exit-code --heads origin ${{ env.POOL_BRANCH }} >/dev/null 2>&1; then
             echo "gh-pages branch exists, cloning..."
             git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published
+            # Verify pool directory exists, if not reinitialize
+            if [ ! -d "published/pool" ]; then
+              echo "Pool directory missing, reinitializing..."
+              rm -rf published
+              mkdir published
+              cd published
+              git init
+              git checkout -b ${{ env.POOL_BRANCH }}
+              mkdir -p pool
+              echo '{"name":"user.n14p5g-plugins","description":"Valenced plugins catalog by n14p5g","channels":{},"versions":{}}' > index.json
+              git add pool/ index.json
+              git config user.name "github-actions[bot]"
+              git config user.email "github-actions[bot]@users.noreply.github.com"
+              git commit -m "Initial pool"
+              git push origin ${{ env.POOL_BRANCH }} --force
+              cd ..
+            fi
           else
             echo "gh-pages branch doesn't exist, creating new one..."
             mkdir -p published
