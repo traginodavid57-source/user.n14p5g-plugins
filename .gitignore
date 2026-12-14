@@ -25,7 +25,7 @@ yarn-error.log*
 bun.lockb
 
 # Gradle
-gradle/wrapper/gradle-wrapper.jar
+
 
 # Output
 dist/
