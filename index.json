@@ -1,1 +1,92 @@
-{"name":"user.n14p5g-plugins","description":"Valenced plugins catalog by n14p5g","channels":{},"versions":{}}
+{
+  "format": 1,
+  "name": "user.n14p5g-plugins",
+  "description": "Valenced plugins catalog by n14p5g",
+  "plugins": {
+    "customemojis": {
+      "name": "Emojis Custom",
+      "description": "Importe emojis customizados (imagens ou fonte) e use no Discord.",
+      "author": "user.n14p5g",
+      "channels": {
+        "latest": "1.0.1"
+      },
+      "versions": {
+        "1.0.1": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customemojis@1.0.1.zip",
+          "sha256": "480b2b9493a76b585fb97abe764cb5403d2de3a1472bb8f9088c2890fcf9105f",
+          "size": 2987,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "customfonts": {
+      "name": "Fontes Custom",
+      "description": "Importe fontes .ttf e use a fonte do sistema.",
+      "author": "user.n14p5g",
+      "channels": {
+        "latest": "1.0.2"
+      },
+      "versions": {
+        "1.0.2": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customfonts@1.0.2.zip",
+          "sha256": "f1e6d2d8ff01bad9322bcac3b470220e128fd25ce8045f79de15d14b0b87dda7",
+          "size": 2822,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "file-picker": {
+      "name": "File Picker",
+      "description": "System file picker (SAF) para plugins escolherem arquivos/pastas locais.",
+      "author": "user.n14p5g",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/file-picker@1.0.0.zip",
+          "sha256": "e73ebe81dd97f69d2f33e62649d6a64346f4ec4a0cdc7e465a421a77ccb0479a",
+          "size": 9526,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
