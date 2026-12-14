@@ -1,3 +1,19 @@
 {
-  "fonts": []
-}
+  "fonts": [
+    {
+      "id": "one-more-step",
+      "name": "One More Step",
+      "file": "fonts/One_More_Step.ttf"
+    },
+    {
+      "id": "sevillana",
+      "name": "Sevillana",
+      "file": "fonts/Sevillana-Regular.ttf"
+    },
+    {
+      "id": "hide_the_moon",
+      "name": "Hide The Moon",
+      "file": "fonts/Hide_the_moon.ttf"
+    }
+  ]
+}   
