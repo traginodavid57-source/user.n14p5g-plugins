@@ -17,6 +17,7 @@ import type { ComponentProps } from 'react'
 declare module '@valenced/modules/native' {
   interface NativeMethods {
     'customemojis.readBundledAsset': [[relativePath: string], string]
+    'customemojis.readBundledText': [[relativePath: string], string]
   }
 }
 
@@ -94,9 +95,11 @@ async function readBase64(source: string) {
 
 const readBundledAsset = (path: string) =>
   callNativeMethod('customemojis.readBundledAsset', [path])
+const readBundledText = (path: string) =>
+  callNativeMethod('customemojis.readBundledText', [path])
 
 async function installBundledDefaults() {
-  const { packs: defaults } = JSON.parse(await readBundledAsset('defaults.json')) as {
+  const { packs: defaults } = JSON.parse(await readBundledText('defaults.json')) as {
     packs: BundledEmojiPack[]
   }
   const current = await storage.get()

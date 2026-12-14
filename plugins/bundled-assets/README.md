@@ -1,6 +1,7 @@
 # Bundled assets
 
 `customfonts` and `customemojis` include this native helper to read files from their own extracted `assets/` directory.
+Text manifests such as `defaults.json` are read as UTF-8; binary font and image assets are returned as Base64.
 Each plugin copies configured defaults into its documents storage on first startup and records seeded IDs so removing a
 default later does not restore it on every restart.
 

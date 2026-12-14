@@ -17,6 +17,7 @@ import type { ComponentProps } from 'react'
 declare module '@valenced/modules/native' {
   interface NativeMethods {
     'customfonts.readBundledAsset': [[relativePath: string], string]
+    'customfonts.readBundledText': [[relativePath: string], string]
   }
 }
 
@@ -92,9 +93,11 @@ async function readBase64(source: string) {
 
 const readBundledAsset = (path: string) =>
   callNativeMethod('customfonts.readBundledAsset', [path])
+const readBundledText = (path: string) =>
+  callNativeMethod('customfonts.readBundledText', [path])
 
 async function installBundledDefaults() {
-  const { fonts: defaults } = JSON.parse(await readBundledAsset('defaults.json')) as {
+  const { fonts: defaults } = JSON.parse(await readBundledText('defaults.json')) as {
     fonts: BundledFont[]
   }
   const current = await storage.get()
