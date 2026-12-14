@@ -60,11 +60,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platforms;android-34
-            build-tools;34.0.0
-            ndk;27.1.12297006
+          cmdline-tools-version: 12266719
           accept-android-sdk-licenses: true
+
+      - name: Install Android packages
+        run: |
+          sdkmanager --licenses <<< 'y'
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.1.12297006"
 
       - name: Configure GitHub Packages
         run: |
