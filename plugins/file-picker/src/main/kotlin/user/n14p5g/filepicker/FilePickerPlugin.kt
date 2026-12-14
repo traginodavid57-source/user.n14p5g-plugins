@@ -125,7 +125,11 @@ private class FilePickerController {
         val permissionFlags = (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) or
             (data.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         if (permissionFlags != 0) {
-            activity?.contentResolver?.takePersistableUriPermission(uri, permissionFlags)
+            // Persistent permission is optional (callers copy the file right away);
+            // it throws SecurityException when the grant is not persistable.
+            runCatching {
+                activity?.contentResolver?.takePersistableUriPermission(uri, permissionFlags)
+            }
         }
         request.complete(uri)
     }
