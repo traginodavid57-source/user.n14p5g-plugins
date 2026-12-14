@@ -25,8 +25,6 @@ yarn-error.log*
 bun.lockb
 
 # Gradle
-gradlew
-gradlew.bat
 gradle/wrapper/gradle-wrapper.jar
 
 # Output
