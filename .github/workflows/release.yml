@@ -119,8 +119,9 @@ jobs:
 
       - name: Build plugins
         if: steps.plan.outputs.has-releases == 'true'
-        working-directory: ${{ github.workspace }}
         run: |
+          pwd
+          ls -la
           # Extract plugin names and generate gradle task names
           PLUGIN_NAMES=$(jq -r '.[] | .name' plan.json)
           TASKS=""
