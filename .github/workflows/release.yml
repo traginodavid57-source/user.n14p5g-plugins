@@ -24,16 +24,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Checkout pool branch
+      - name: Checkout or init pool branch
         run: |
-          if git ls-remote --exit-code --heads origin ${{ env.POOL_BRANCH }}; then
-            echo "Branch exists, cloning..."
-            git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published
+          # Try to clone existing gh-pages branch
+          if git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published 2>/dev/null; then
+            echo "Cloned existing gh-pages branch"
           else
-            echo "Branch doesn't exist, creating..."
-            git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published 2>/dev/null || \
-            (mkdir published && cd published && git init && git checkout -b ${{ env.POOL_BRANCH }})
+            echo "gh-pages branch doesn't exist, creating new one"
+            mkdir published
             cd published
+            git init
+            git checkout -b ${{ env.POOL_BRANCH }}
             mkdir -p pool
             echo '{"name":"user.n14p5g-plugins","description":"Valenced plugins catalog by n14p5g","channels":{},"versions":{}}' > index.json
             git add pool/ index.json
