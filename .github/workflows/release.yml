@@ -120,13 +120,13 @@ jobs:
       - name: Build plugins
         if: steps.plan.outputs.has-releases == 'true'
         run: |
-          ./gradlew --no-daemon $(jq -r '.plugins[] | "package\(.name | split("/")[-1] | gsub("-"; "") | gsub("^."; .[:1] | ascii_upcase) + .[1:])"' plan.json | tr '\n' ' ')
+          ./gradlew --no-daemon $(jq -r '.[] | "package\(.name | split("/")[-1] | gsub("-"; "") | gsub("^."; .[:1] | ascii_upcase) + .[1:])"' plan.json | tr '\n' ' ')
 
       - name: Copy artifacts to pool
         if: steps.plan.outputs.has-releases == 'true'
         run: |
           mkdir -p published/pool
-          jq -r '.plugins[] | "\(.name)/build/dist/\(.id)@\(.version).zip"' plan.json | while read artifact; do
+          jq -r '.[] | "\(.name)/build/dist/\(.id)@\(.version).zip"' plan.json | while read artifact; do
             cp "$artifact" published/pool/
           done
 
