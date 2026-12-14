@@ -5,6 +5,7 @@ package user.n14p5g.filepicker
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.util.Base64
 import app.valenced.plugins.PluginScope
 import app.valenced.plugins.plugin
 import app.valenced.xposed.api.registerNativeAsyncMethod
@@ -40,6 +41,11 @@ private class FilePickerController {
         }
         scope.registerNativeAsyncMethod("file-picker.pickFolder") {
             pickFolder()
+        }
+        scope.registerNativeAsyncMethod("file-picker.readFile") { args ->
+            val source = args.firstOrNull() as? String
+                ?: throw IllegalArgumentException("Missing file source")
+            readFile(source)
         }
     }
 
@@ -108,6 +114,19 @@ private class FilePickerController {
             }
         }
         return result.await().toString()
+    }
+
+    private fun readFile(source: String): String {
+        val uri = Uri.parse(source)
+        val bytes = if (uri.scheme == "content" || uri.scheme == "file") {
+            val currentActivity = activity
+                ?: throw IllegalStateException("File picker activity is not available")
+            currentActivity.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("Unable to open $source")
+        } else {
+            java.io.File(source).inputStream().use { it.readBytes() }
+        }
+        return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
     private fun handleResult(resultCode: Int, data: Intent?) {

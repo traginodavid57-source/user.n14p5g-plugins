@@ -4,7 +4,7 @@
   "name": "Emojis Custom",
   "description": "Importe emojis customizados (imagens ou fonte) e use no Discord.",
   "author": "user.n14p5g",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "dependencies": {
     "valenced.api": { "version": ">=1 <2" },
     "discord": { "version": "*" },

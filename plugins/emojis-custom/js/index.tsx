@@ -40,6 +40,7 @@ interface Storage {
 interface FilePickerApi {
   pickFile: (mimeTypes: string[]) => Promise<string>
   pickFolder: () => Promise<string>
+  readFile: (source: string) => Promise<string>
   isAvailable: boolean
 }
 
@@ -74,9 +75,9 @@ async function readBase64(source: string) {
       bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
     return btoa(bin)
   }
-  return source.startsWith('content://')
-    ? FileModule.readAsset(source, 'base64')
-    : FileModule.readFile(source, 'base64')
+  if (source.startsWith('content://') || source.startsWith('file://'))
+    return filePicker?.readFile(source) ?? Promise.reject(new Error('Plugin file-picker não disponível'))
+  return FileModule.readFile(source, 'base64')
 }
 
 async function importImagesPack(name: string, source: string) {
