@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "customemojis",
+  "name": "Emojis Custom",
+  "description": "Importe emojis customizados (imagens ou fonte) e use no Discord.",
+  "author": "user.n14p5g",
+  "version": "1.0.0",
+  "dependencies": {
+    "valenced.api": { "version": ">=1 <2" },
+    "discord": { "version": "*" },
+    "valenced.api.themes": { "version": ">=1 <2" },
+    "valenced.settings.themes": {}
+  },
+  "dist": { "script": "index.js" }
+}

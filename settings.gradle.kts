@@ -43,3 +43,4 @@ dependencyResolutionManagement {
 rootProject.name = "user.n14p5g-plugins"
 
 include("plugins:fontes-custom")
+include("plugins:emojis-custom")
