@@ -33,11 +33,10 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.activity:activity:1.9.0")
-    implementation("androidx.core:core-ktx:1.12.0")
     implementation("app.valenced:api:1.0.0")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.10")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    compileOnly("de.robv.android.xposed:api:82")
 }
 
 val dexRuntimeClasspath = configurations.create("dexRuntimeClasspath") {
@@ -60,8 +59,7 @@ val dexDependencyClasspath = dexRuntimeClasspath
             "android-classes-jar",
         )
         componentFilter { id ->
-            id !is ModuleComponentIdentifier ||
-                (id.group != "app.valenced" && id.group != "androidx.activity")
+            id !is ModuleComponentIdentifier || id.group != "app.valenced"
         }
     }
     .files

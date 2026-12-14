@@ -5,17 +5,16 @@ package user.n14p5g.filepicker
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.ComponentActivity
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import app.valenced.plugins.PluginScope
 import app.valenced.plugins.plugin
 import app.valenced.xposed.api.registerNativeAsyncMethod
+import de.robv.android.xposed.XC_MethodHook
+import de.robv.android.xposed.XposedBridge
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 
 private val filePickerController = FilePickerController()
+private const val PICKER_REQUEST_CODE = 0xF17C
 
 val filePickerPlugin = plugin {
     start { filePickerController.start(this) }
@@ -23,21 +22,14 @@ val filePickerPlugin = plugin {
 }
 
 private class FilePickerController {
-    private var activity: ComponentActivity? = null
+    private var activity: Activity? = null
     private var pendingRequest: CompletableDeferred<Uri>? = null
-    private var filePickerLauncher: ActivityResultLauncher<Intent>? = null
-    private var folderPickerLauncher: ActivityResultLauncher<Intent>? = null
+    private var activityResultHook: XC_MethodHook.Unhook? = null
 
     fun start(scope: PluginScope) {
         scope.withAppActivity { hostActivity ->
-            val componentActivity = hostActivity as? ComponentActivity
-            if (componentActivity == null) {
-                scope.log.w(
-                    "File picker requires a ComponentActivity; got ${hostActivity.javaClass.name}",
-                )
-                return@withAppActivity
-            }
-            registerLaunchers(componentActivity)
+            activity = hostActivity
+            registerActivityResultHook()
         }
 
         scope.registerNativeAsyncMethod("file-picker.pickFile") { args ->
@@ -54,33 +46,36 @@ private class FilePickerController {
     fun stop() {
         pendingRequest?.cancel()
         pendingRequest = null
-        filePickerLauncher?.unregister()
-        folderPickerLauncher?.unregister()
-        filePickerLauncher = null
-        folderPickerLauncher = null
+        activityResultHook?.unhook()
+        activityResultHook = null
         activity = null
     }
 
-    private fun registerLaunchers(componentActivity: ComponentActivity) {
-        if (activity === componentActivity) return
+    private fun registerActivityResultHook() {
+        if (activityResultHook != null) return
 
-        filePickerLauncher?.unregister()
-        folderPickerLauncher?.unregister()
-        activity = componentActivity
-        filePickerLauncher = componentActivity.activityResultRegistry.register(
-            "file-picker.pickFile",
-            ActivityResultContracts.StartActivityForResult(),
-            ::handleResult,
+        val onActivityResult = Activity::class.java.getDeclaredMethod(
+            "onActivityResult",
+            Int::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType,
+            Intent::class.java,
         )
-        folderPickerLauncher = componentActivity.activityResultRegistry.register(
-            "file-picker.pickFolder",
-            ActivityResultContracts.StartActivityForResult(),
-            ::handleResult,
+        activityResultHook = XposedBridge.hookMethod(
+            onActivityResult,
+            object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    if (param.args[0] != PICKER_REQUEST_CODE) return
+                    handleResult(
+                        resultCode = param.args[1] as Int,
+                        data = param.args[2] as? Intent,
+                    )
+                }
+            },
         )
     }
 
     private suspend fun pickFile(mimeTypes: List<String>): String =
-        launchPicker(filePickerLauncher) {
+        launchPicker {
             Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = if (mimeTypes.size == 1) mimeTypes[0] else "*/*"
@@ -92,24 +87,21 @@ private class FilePickerController {
         }
 
     private suspend fun pickFolder(): String =
-        launchPicker(folderPickerLauncher) {
+        launchPicker {
             Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
         }
 
     private suspend fun launchPicker(
-        launcher: ActivityResultLauncher<Intent>?,
         intent: () -> Intent,
     ): String {
         val result = CompletableDeferred<Uri>()
         val currentActivity = activity
             ?: throw IllegalStateException("File picker activity is not available")
-        val currentLauncher = launcher
-            ?: throw IllegalStateException("File picker activity is not available")
         currentActivity.runOnUiThread {
             pendingRequest?.cancel(CancellationException("Superseded by another picker request"))
             pendingRequest = result
             try {
-                currentLauncher.launch(intent())
+                currentActivity.startActivityForResult(intent(), PICKER_REQUEST_CODE)
             } catch (e: Exception) {
                 pendingRequest = null
                 result.completeExceptionally(e)
@@ -118,13 +110,12 @@ private class FilePickerController {
         return result.await().toString()
     }
 
-    private fun handleResult(result: ActivityResult) {
+    private fun handleResult(resultCode: Int, data: Intent?) {
         val request = pendingRequest ?: return
         pendingRequest = null
 
-        val data = result.data
         val uri = data?.data
-        if (result.resultCode != Activity.RESULT_OK || data == null || uri == null) {
+        if (resultCode != Activity.RESULT_OK || data == null || uri == null) {
             request.completeExceptionally(CancellationException("Picker was cancelled"))
             return
         }
