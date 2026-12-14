@@ -133,7 +133,7 @@
       "description": "System file picker (SAF) para plugins escolherem arquivos/pastas locais.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.0.4"
       },
       "versions": {
         "1.0.0": {
@@ -179,6 +179,19 @@
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/file-picker@1.0.3.zip",
           "sha256": "92a4e405f6e6a30845f3df1899aeb4c992f1e15acc1064b37b7bd98c76c1b0ba",
           "size": 2594972,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.4": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/file-picker@1.0.4.zip",
+          "sha256": "881a33a904e5f4c3c1e7fc72928cebfd98ad5981a1e5a40f02087513fef227c5",
+          "size": 2538184,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
