@@ -4,7 +4,7 @@
   "name": "Fontes Custom",
   "description": "Importe fontes .ttf e use a fonte do sistema.",
   "author": "user.n14p5g",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "dependencies": {
     "valenced.api": { "version": ">=1 <2" },
     "discord": { "version": "*" },

@@ -258,11 +258,7 @@ export default plugin<{ jsonStorage: Storage }>({
     manifest = api.plugin.manifest
     themes = api.themes
 
-    // Try to get file-picker API
-    try {
-      const fp = await api.plugin.getApi('file-picker') as { filePicker: FilePickerApi } | null
-      if (fp?.filePicker) filePicker = fp.filePicker
-    } catch {}
+    filePicker = (api as typeof api & { filePicker?: FilePickerApi }).filePicker ?? null
 
     themes.registerGroup(Group, { name: 'Emojis Custom' })
 

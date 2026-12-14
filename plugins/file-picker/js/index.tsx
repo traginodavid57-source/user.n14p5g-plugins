@@ -10,7 +10,8 @@ declare module '@valenced/modules/native' {
 export default plugin({
   start({ decorate }) {
     decorate(target => {
-      ;(target.api as any).filePicker = {
+      ;(target.api as typeof target.api & { filePicker?: FilePickerApi }).filePicker = {
+        isAvailable: true,
         pickFile: (mimeTypes: string[] = ['*/*']) =>
           callNativeMethod('file-picker.pickFile', [mimeTypes]),
         pickFolder: () => callNativeMethod('file-picker.pickFolder', []),
@@ -18,3 +19,9 @@ export default plugin({
     })
   },
 })
+
+interface FilePickerApi {
+  isAvailable: boolean
+  pickFile: (mimeTypes?: string[]) => Promise<string>
+  pickFolder: () => Promise<string>
+}
