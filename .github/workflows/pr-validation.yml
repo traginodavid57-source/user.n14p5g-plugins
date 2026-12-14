@@ -57,8 +57,7 @@ jobs:
         run: bunx tsc --noEmit --project plugins/fontes-custom/tsconfig.json
 
       - name: Build JS
-        run: bun run build fontes-custom
+        run: bun run build
 
-      - name: Build native (if any)
-        run: ./gradlew :plugins:fontes-custom:dexJar --no-daemon
-        continue-on-error: true
+      - name: Build native file picker
+        run: ./gradlew :plugins:file-picker:dexJar --no-daemon

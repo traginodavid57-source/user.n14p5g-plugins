@@ -7,8 +7,8 @@ pluginManagement {
         maven {
             url = uri("https://maven.pkg.github.com/Valenced/valenced")
             credentials {
-                username = providers.gradleProperty("GitHubPackagesUsername").forUseAtConfigurationTime().orNull ?: ""
-                password = providers.gradleProperty("GitHubPackagesPassword").forUseAtConfigurationTime().orNull ?: ""
+                username = providers.gradleProperty("GitHubPackagesUsername").getOrElse("")
+                password = providers.gradleProperty("GitHubPackagesPassword").getOrElse("")
             }
         }
     }
@@ -23,8 +23,8 @@ dependencyResolutionManagement {
         maven {
             url = uri("https://maven.pkg.github.com/Valenced/valenced")
             credentials {
-                username = providers.gradleProperty("GitHubPackagesUsername").forUseAtConfigurationTime().orNull ?: ""
-                password = providers.gradleProperty("GitHubPackagesPassword").forUseAtConfigurationTime().orNull ?: ""
+                username = providers.gradleProperty("GitHubPackagesUsername").getOrElse("")
+                password = providers.gradleProperty("GitHubPackagesPassword").getOrElse("")
             }
         }
     }
@@ -33,5 +33,3 @@ dependencyResolutionManagement {
 rootProject.name = "user.n14p5g-plugins"
 
 include("plugins:file-picker")
-include("plugins:fontes-custom")
-include("plugins:emojis-custom")

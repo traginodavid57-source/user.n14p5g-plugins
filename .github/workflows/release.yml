@@ -120,22 +120,24 @@ jobs:
       - name: Build all plugins
         if: steps.plan.outputs.has-releases == 'true'
         run: |
+          bun run build
           ./gradlew --no-daemon packageAllPlugins
 
       - name: Copy artifacts to pool
         if: steps.plan.outputs.has-releases == 'true'
         run: |
           mkdir -p published/pool
-          jq -r '.[] | "\(.name)/build/dist/\(.id)@\(.version).zip"' plan.json | while read artifact; do
+          jq -r '.[].zip' plan.json | while IFS= read -r artifact; do
             cp "$artifact" published/pool/
           done
 
       - name: Regenerate index
         if: steps.plan.outputs.has-releases == 'true'
-        working-directory: ${{ github.workspace }}
         run: |
-          cd published
-          bunx valenced-plugin regenerate-index --pool pool --config ../repo.config.json
+          bunx valenced-plugin generate-index \
+            --dist published/pool \
+            --base-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pool" \
+            --out published/index.json
 
       - name: Commit and push
         if: steps.plan.outputs.has-releases == 'true'
