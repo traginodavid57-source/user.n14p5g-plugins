@@ -1,6 +1,7 @@
 import java.io.File
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition
+import org.gradle.api.attributes.Usage
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.bundling.Zip
 
@@ -39,7 +40,20 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 }
 
-val dexDependencyClasspath = configurations.getByName("releaseRuntimeClasspath")
+val dexRuntimeClasspath = configurations.create("dexRuntimeClasspath") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    extendsFrom(
+        configurations.getByName("implementation"),
+        configurations.getByName("runtimeOnly"),
+    )
+    attributes.attribute(
+        Usage.USAGE_ATTRIBUTE,
+        objects.named(Usage::class.java, Usage.JAVA_RUNTIME),
+    )
+}
+
+val dexDependencyClasspath = dexRuntimeClasspath
     .incoming.artifactView {
         attributes.attribute(
             ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE,
