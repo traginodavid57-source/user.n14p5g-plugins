@@ -25,11 +25,13 @@ jobs:
           fetch-depth: 0
 
       - name: Prepare pool directory
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Check if gh-pages branch exists on remote
           if git ls-remote --exit-code --heads origin ${{ env.POOL_BRANCH }} >/dev/null 2>&1; then
             echo "gh-pages branch exists, cloning..."
-            git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published
+            git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }} published
             # Verify pool directory exists, if not reinitialize
             if [ ! -d "published/pool" ]; then
               echo "Pool directory missing, reinitializing..."
@@ -44,7 +46,7 @@ jobs:
               git config user.name "github-actions[bot]"
               git config user.email "github-actions[bot]@users.noreply.github.com"
               git commit -m "Initial pool"
-              git remote add origin https://github.com/${{ github.repository }}
+              git remote add origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}
               git push origin ${{ env.POOL_BRANCH }} --force
               cd ..
             fi
@@ -60,7 +62,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git commit -m "Initial pool"
-            git remote add origin https://github.com/${{ github.repository }}
+            git remote add origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}
             git push origin ${{ env.POOL_BRANCH }}
             cd ..
           fi
@@ -130,10 +132,13 @@ jobs:
 
       - name: Commit and push
         if: steps.plan.outputs.has-releases == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd published
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}
           git add pool/ index.json
           git commit -m "Release: $(jq -r '.plugins | map(.id + "@" + .version) | join(", ")' ../plan.json)"
           git push origin ${{ env.POOL_BRANCH }}
