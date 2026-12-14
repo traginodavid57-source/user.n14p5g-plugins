@@ -8,13 +8,34 @@
       "description": "Importe emojis customizados (imagens ou fonte) e use no Discord.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.1": {
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customemojis@1.0.1.zip",
           "sha256": "480b2b9493a76b585fb97abe764cb5403d2de3a1472bb8f9088c2890fcf9105f",
           "size": 2987,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customemojis@1.0.2.zip",
+          "sha256": "8d17c40608012b070719028fb0869e57e412514d052c35559fe550aaf132dff4",
+          "size": 3062,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
