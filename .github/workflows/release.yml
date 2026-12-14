@@ -106,6 +106,12 @@ jobs:
           bun install --frozen-lockfile
           bun run plan-releases -- --pool published/pool --out plan.json
           cat plan.json
+          # Set has-releases output based on plan.json
+          if jq -e '.plugins | length > 0' plan.json >/dev/null; then
+            echo "has-releases=true" >> $GITHUB_OUTPUT
+          else
+            echo "has-releases=false" >> $GITHUB_OUTPUT
+          fi
 
       - name: Check if there are releases
         if: steps.plan.outputs.has-releases == 'true'
