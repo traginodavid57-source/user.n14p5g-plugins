@@ -14,8 +14,6 @@ import app.valenced.plugins.plugin
 import app.valenced.xposed.api.registerNativeAsyncMethod
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private val filePickerController = FilePickerController()
 
@@ -101,12 +99,19 @@ private class FilePickerController {
         intent: () -> Intent,
     ): String {
         val result = CompletableDeferred<Uri>()
-        withContext(Dispatchers.Main.immediate) {
-            val currentLauncher = launcher
-                ?: throw IllegalStateException("File picker activity is not available")
+        val currentActivity = activity
+            ?: throw IllegalStateException("File picker activity is not available")
+        val currentLauncher = launcher
+            ?: throw IllegalStateException("File picker activity is not available")
+        currentActivity.runOnUiThread {
             pendingRequest?.cancel(CancellationException("Superseded by another picker request"))
             pendingRequest = result
-            currentLauncher.launch(intent())
+            try {
+                currentLauncher.launch(intent())
+            } catch (e: Exception) {
+                pendingRequest = null
+                result.completeExceptionally(e)
+            }
         }
         return result.await().toString()
     }

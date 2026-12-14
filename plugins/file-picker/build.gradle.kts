@@ -1,4 +1,6 @@
 import java.io.File
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.bundling.Zip
 
@@ -34,8 +36,20 @@ dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("app.valenced:api:1.0.0")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.10")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 }
+
+val dexDependencyClasspath = configurations.getByName("releaseRuntimeClasspath")
+    .incoming.artifactView {
+        attributes.attribute(
+            ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE,
+            "android-classes-jar",
+        )
+        componentFilter { id ->
+            id !is ModuleComponentIdentifier || id.group != "app.valenced"
+        }
+    }
+    .files
 
 val classDirectories = files(
     layout.buildDirectory.dir("tmp/kotlin-classes/release"),
@@ -47,7 +61,7 @@ val dexDirectory = layout.buildDirectory.dir("intermediates/plugin-dex")
 val dexClasses = tasks.register<Exec>("dexClasses") {
     group = "build"
     dependsOn("compileReleaseKotlin", "compileReleaseJavaWithJavac")
-    inputs.files(classDirectories)
+    inputs.files(classDirectories, dexDependencyClasspath)
     outputs.dir(dexDirectory)
 }
 
@@ -62,8 +76,18 @@ dexClasses.configure {
         val classFiles = classDirectories.asFileTree.matching {
             include("**/*.class")
         }.files
+        val dependencyJars = dexDependencyClasspath.files
+        val nonJarDependencies = dependencyJars.filter { it.extension != "jar" }
         if (classFiles.isEmpty()) {
             throw GradleException("No compiled classes found to dex for file-picker")
+        }
+        if (dependencyJars.isEmpty()) {
+            throw GradleException("No runtime dependency JARs found to dex for file-picker")
+        }
+        if (nonJarDependencies.isNotEmpty()) {
+            throw GradleException(
+                "Could not resolve runtime dependencies to class JARs: ${nonJarDependencies.joinToString()}",
+            )
         }
         if (!d8.isFile || !androidJar.isFile) {
             throw GradleException("Android build tools 34.0.0 and platform 34 are required")
@@ -78,7 +102,7 @@ dexClasses.configure {
                 "--min-api", "24",
                 "--lib", androidJar.absolutePath,
                 "--output", output.absolutePath,
-            ) + classFiles.map { it.absolutePath },
+            ) + classFiles.map { it.absolutePath } + dependencyJars.map { it.absolutePath },
         )
     }
 }
