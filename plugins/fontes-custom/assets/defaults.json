@@ -3,17 +3,17 @@
     {
       "id": "one-more-step",
       "name": "One More Step",
-      "file": "fonts/One_More_Step.ttf"
+      "file": "One_More_Step.ttf"
     },
     {
       "id": "sevillana",
       "name": "Sevillana",
-      "file": "fonts/Sevillana-Regular.ttf"
+      "file": "Sevillana-Regular.ttf"
     },
     {
-      "id": "hide_the_moon",
+      "id": "hide-the-moon",
       "name": "Hide The Moon",
-      "file": "fonts/Hide_the_moon.ttf"
+      "file": "Hide_the_moon.ttf"
     }
   ]
 }   
