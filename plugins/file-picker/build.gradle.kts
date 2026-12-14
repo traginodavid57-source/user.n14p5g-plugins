@@ -60,7 +60,8 @@ val dexDependencyClasspath = dexRuntimeClasspath
             "android-classes-jar",
         )
         componentFilter { id ->
-            id !is ModuleComponentIdentifier || id.group != "app.valenced"
+            id !is ModuleComponentIdentifier ||
+                (id.group != "app.valenced" && id.group != "androidx.activity")
         }
     }
     .files

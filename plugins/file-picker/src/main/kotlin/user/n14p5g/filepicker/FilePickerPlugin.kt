@@ -32,7 +32,9 @@ private class FilePickerController {
         scope.withAppActivity { hostActivity ->
             val componentActivity = hostActivity as? ComponentActivity
             if (componentActivity == null) {
-                scope.log.w("File picker requires a ComponentActivity")
+                scope.log.w(
+                    "File picker requires a ComponentActivity; got ${hostActivity.javaClass.name}",
+                )
                 return@withAppActivity
             }
             registerLaunchers(componentActivity)
