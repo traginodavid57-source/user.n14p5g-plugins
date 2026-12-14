@@ -7,17 +7,24 @@ import { FileModule } from '@valenced/discord/native'
 import { rm } from '@valenced/modules/native/fs'
 import { pluginStorageDirFor } from '@valenced/plugins/constants'
 import { useState } from 'react'
-import { ScrollView } from 'react-native'
+import { ScrollView, useWindowDimensions } from 'react-native'
 import type { JsonStorage } from '@valenced/json-storage'
 import type { PluginManifest, PluginSettingsComponent } from '@valenced/plugins/types'
 import type { ThemesApi } from '@valenced/themes-api/types'
 import type { ComponentProps } from 'react'
 
-const { Button, IconButton, TableRow, TableRowGroup, TextInput, SegmentedControl } = Design
+const { Button, IconButton, TableRow, TableRowGroup, TextInput, SegmentedControl, useSegmentedControlState } = Design
 const TrashIcon = getAssetIdByName('TrashIcon')!
 const FolderIcon = getAssetIdByName('FolderIcon')!
 const FontIcon = getAssetIdByName('FontIcon')!
 const Group = 'custom-emojis'
+
+// O SegmentedControl do Discord é controlado por um "state" (useSegmentedControlState)
+// e recebe só { id, label } nos itens. Mantenha esta lista fora do componente.
+const TYPE_ITEMS = [
+  { id: 'images', label: 'Pasta de imagens (PNGs)' },
+  { id: 'font', label: 'Arquivo de fonte (.ttf/.otf)' },
+]
 
 interface EmojiPack {
   id: string
@@ -131,6 +138,13 @@ function Settings({ api: { jsonStorage } }: Props) {
   const [source, setSource] = useState('')
   const [type, setType] = useState<'images' | 'font'>('images')
   const [busy, setBusy] = useState(false)
+  const { width } = useWindowDimensions()
+  const typeState = useSegmentedControlState({
+    items: TYPE_ITEMS,
+    pageWidth: width,
+    defaultIndex: 0,
+    onSetActiveIndex: (index) => setType(TYPE_ITEMS[index].id as EmojiPack['type']),
+  })
 
   const pickFileOrFolder = async () => {
     if (!filePicker?.isAvailable) {
@@ -167,15 +181,7 @@ function Settings({ api: { jsonStorage } }: Props) {
     <ScrollView>
       <Page>
         <TextInput label="Nome do pack" value={name} onChange={setName} size="md" />
-        <SegmentedControl
-          label="Tipo"
-          value={type}
-          onChange={setType}
-          options={[
-            { value: 'images', label: 'Pasta de imagens (PNGs)' },
-            { value: 'font', label: 'Arquivo de fonte (.ttf/.otf)' },
-          ]}
-        />
+        <SegmentedControl state={typeState} />
         <TextInput
           label={type === 'images' ? 'URL ou pasta de PNGs' : 'URL ou arquivo .ttf/.otf'}
           value={source}
@@ -189,7 +195,7 @@ function Settings({ api: { jsonStorage } }: Props) {
           <Button
             text={type === 'images' ? 'Escolher pasta' : 'Escolher arquivo'}
             variant="secondary"
-            icon={<IconButton icon={FolderIcon} size="sm" />}
+            icon={FolderIcon}
             disabled={busy}
             onPress={pickFileOrFolder}
             style={{ marginTop: 8 }}
@@ -208,7 +214,7 @@ function Settings({ api: { jsonStorage } }: Props) {
             <TableRow
               key={id}
               label={p.name}
-              sublabel={p.type === 'images' ? 'Imagens (PNGs)' : 'Fonte'}
+              subLabel={p.type === 'images' ? 'Imagens (PNGs)' : 'Fonte'}
               trailing={
                 <IconButton
                   icon={TrashIcon}
@@ -224,7 +230,7 @@ function Settings({ api: { jsonStorage } }: Props) {
           <TextInput
             label="Info"
             value="PNGs: nomeie como emoji-1f600.png (sem fe0f). Fonte: .ttf/.otf com glifos de emoji. Requer reload do Discord para aplicar."
-            disabled
+            isDisabled
             multiline
             size="sm"
           />
@@ -234,7 +240,7 @@ function Settings({ api: { jsonStorage } }: Props) {
             <TextInput
               label="Dica"
               value="Instale o plugin 'File Picker' (file-picker) para escolher pastas/arquivos locais pelo seletor do sistema."
-              disabled
+              isDisabled
               multiline
               size="sm"
             />
