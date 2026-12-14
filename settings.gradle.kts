@@ -7,8 +7,8 @@ pluginManagement {
         maven {
             url = uri("https://maven.pkg.github.com/Valenced/valenced")
             credentials {
-                username = providers.gradleProperty("GitHubPackagesUsername").map { it }.orElse("")
-                password = providers.gradleProperty("GitHubPackagesPassword").map { it }.orElse("")
+                username = providers.gradleProperty("GitHubPackagesUsername").forUseAtConfigurationTime().orNull ?: ""
+                password = providers.gradleProperty("GitHubPackagesPassword").forUseAtConfigurationTime().orNull ?: ""
             }
         }
     }
@@ -33,8 +33,8 @@ dependencyResolutionManagement {
         maven {
             url = uri("https://maven.pkg.github.com/Valenced/valenced")
             credentials {
-                username = providers.gradleProperty("GitHubPackagesUsername").map { it }.orElse("")
-                password = providers.gradleProperty("GitHubPackagesPassword").map { it }.orElse("")
+                username = providers.gradleProperty("GitHubPackagesUsername").forUseAtConfigurationTime().orNull ?: ""
+                password = providers.gradleProperty("GitHubPackagesPassword").forUseAtConfigurationTime().orNull ?: ""
             }
         }
     }
