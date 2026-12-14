@@ -3,13 +3,12 @@ import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.bundling.Zip
 
 plugins {
-    id("com.android.library") version "8.7.2"
-    id("org.jetbrains.kotlin.android") version "2.0.21"
+    id("com.android.library") version "9.2.1"
 }
 
 android {
     namespace = "user.n14p5g.filepicker"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 24
@@ -20,9 +19,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
 
-    kotlinOptions {
-        jvmTarget = "17"
+kotlin {
+    jvmToolchain(25)
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        freeCompilerArgs.add("-Xjvm-default=all")
     }
 }
 
@@ -30,13 +33,7 @@ dependencies {
     implementation("androidx.activity:activity:1.9.0")
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("app.valenced:api:1.0.0")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
-}
-
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-    kotlinOptions {
-        freeCompilerArgs += "-Xjvm-default=all"
-    }
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.10")
 }
 
 val classDirectories = files(
