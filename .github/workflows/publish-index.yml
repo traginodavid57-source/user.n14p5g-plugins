@@ -17,12 +17,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout pool
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ env.POOL_BRANCH }}
-          path: published
-          persist-credentials: false
+      - name: Checkout or create pool branch
+        run: |
+          git fetch origin ${{ env.POOL_BRANCH }} 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/${{ env.POOL_BRANCH }}; then
+            echo "Branch exists, checking out..."
+            git worktree add published ${{ env.POOL_BRANCH }}
+          else
+            echo "Branch doesn't exist, creating..."
+            git worktree add -b ${{ env.POOL_BRANCH }} published
+            cd published
+            mkdir -p pool
+            echo '{"name":"user.n14p5g-plugins","description":"Valenced plugins catalog by n14p5g","channels":{},"versions":{}}' > index.json
+            git add pool/ index.json
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit -m "Initial pool"
+            git push origin ${{ env.POOL_BRANCH }}
+            cd ..
+          fi
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
