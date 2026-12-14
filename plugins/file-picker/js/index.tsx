@@ -1,32 +1,20 @@
-/// <reference types="@valenced/plugins/types" />
-import type { PluginApi, PluginManifest } from '@valenced/plugins/types'
+import { callNativeMethod } from '@valenced/modules/native'
 
-interface FilePickerApi {
-  pickFile: (mimeTypes: string[]) => Promise<string>
-  pickFolder: () => Promise<string>
-  isAvailable: boolean
+declare module '@valenced/modules/native' {
+  interface NativeMethods {
+    'file-picker.pickFile': [[mimeTypes: string[]], string]
+    'file-picker.pickFolder': [[], string]
+  }
 }
 
-let manifest: PluginManifest
-
-export default plugin<{ filePicker: FilePickerApi }>({
-  async start(api) {
-    manifest = api.plugin.manifest
-
-    const invoke = async <T,>(method: string, args: unknown[]): Promise<T> => {
-      try {
-        return await api.plugin.callMethod(`${manifest.id}.${method}`, args) as T
-      } catch {
-        throw new Error(`Método ${method} não disponível (plugin file-picker não carregado?)`)
+export default plugin({
+  start({ decorate }) {
+    decorate(target => {
+      ;(target.api as any).filePicker = {
+        pickFile: (mimeTypes: string[] = ['*/*']) =>
+          callNativeMethod('file-picker.pickFile', [mimeTypes]),
+        pickFolder: () => callNativeMethod('file-picker.pickFolder', []),
       }
-    }
-
-    const filePicker: FilePickerApi = {
-      isAvailable: true,
-      pickFile: (mimeTypes: string[]) => invoke<string>('pickFile', [mimeTypes]),
-      pickFolder: () => invoke<string>('pickFolder', []),
-    }
-
-    api.exportApi({ filePicker })
+    })
   },
 })
