@@ -24,14 +24,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Checkout or init pool branch
+      - name: Prepare pool directory
         run: |
-          # Try to clone existing gh-pages branch
-          if git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published 2>/dev/null; then
-            echo "Cloned existing gh-pages branch"
+          # Check if gh-pages branch exists on remote
+          if git ls-remote --exit-code --heads origin ${{ env.POOL_BRANCH }} >/dev/null 2>&1; then
+            echo "gh-pages branch exists, cloning..."
+            git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published
           else
-            echo "gh-pages branch doesn't exist, creating new one"
-            mkdir published
+            echo "gh-pages branch doesn't exist, creating new one..."
+            mkdir -p published
             cd published
             git init
             git checkout -b ${{ env.POOL_BRANCH }}
@@ -44,6 +45,9 @@ jobs:
             git push origin ${{ env.POOL_BRANCH }}
             cd ..
           fi
+          # Verify pool directory exists
+          ls -la published/
+          ls -la published/pool/
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
