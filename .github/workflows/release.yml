@@ -119,6 +119,7 @@ jobs:
 
       - name: Build plugins
         if: steps.plan.outputs.has-releases == 'true'
+        working-directory: ${{ github.workspace }}
         run: |
           # Extract plugin names and generate gradle task names
           PLUGIN_NAMES=$(jq -r '.[] | .name' plan.json)
@@ -133,6 +134,7 @@ jobs:
 
       - name: Copy artifacts to pool
         if: steps.plan.outputs.has-releases == 'true'
+        working-directory: ${{ github.workspace }}
         run: |
           mkdir -p published/pool
           jq -r '.[] | "\(.name)/build/dist/\(.id)@\(.version).zip"' plan.json | while read artifact; do
@@ -141,6 +143,7 @@ jobs:
 
       - name: Regenerate index
         if: steps.plan.outputs.has-releases == 'true'
+        working-directory: ${{ github.workspace }}
         run: |
           cd published
           bunx valenced-plugin regenerate-index --pool pool --config ../repo.config.json
@@ -149,13 +152,14 @@ jobs:
         if: steps.plan.outputs.has-releases == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: ${{ github.workspace }}
         run: |
           cd published
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}
           git add pool/ index.json
-          git commit -m "Release: $(jq -r '.plugins | map(.id + "@" + .version) | join(", ")' ../plan.json)"
+          git commit -m "Release: $(jq -r '.[] | .id + "@" + .version' ../plan.json | paste -sd "," -)"
           git push origin ${{ env.POOL_BRANCH }}
 
       - name: No releases needed
