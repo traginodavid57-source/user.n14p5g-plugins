@@ -115,14 +115,15 @@ private class FilePickerController {
         val request = pendingRequest ?: return
         pendingRequest = null
 
-        val uri = result.data?.data
-        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+        val data = result.data
+        val uri = data?.data
+        if (result.resultCode != Activity.RESULT_OK || data == null || uri == null) {
             request.completeExceptionally(CancellationException("Picker was cancelled"))
             return
         }
 
-        val permissionFlags = (result.data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) or
-            (result.data.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        val permissionFlags = (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) or
+            (data.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         if (permissionFlags != 0) {
             activity?.contentResolver?.takePersistableUriPermission(uri, permissionFlags)
         }
