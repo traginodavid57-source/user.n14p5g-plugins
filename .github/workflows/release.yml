@@ -30,7 +30,6 @@ jobs:
           git fetch origin ${{ env.POOL_BRANCH }} 2>/dev/null || true
           if git show-ref --verify --quiet refs/remotes/origin/${{ env.POOL_BRANCH }}; then
             echo "Branch exists, checking out..."
-            git checkout ${{ env.POOL_BRANCH }} --work-tree=published --git-dir=published/.git 2>/dev/null || \
             git worktree add published ${{ env.POOL_BRANCH }}
           else
             echo "Branch doesn't exist, creating..."
@@ -61,9 +60,11 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 34
-          ndk-version: r27b
-          build-tools: 34.0.0
+          packages: |
+            platforms;android-34
+            build-tools;34.0.0
+            ndk;27.1.12297006
+          accept-android-sdk-licenses: true
 
       - name: Configure GitHub Packages
         run: |
