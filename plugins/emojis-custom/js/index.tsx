@@ -4,6 +4,7 @@ import Page from '@valenced/components/Page'
 import { ToastActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { FileModule } from '@valenced/discord/native'
+import { callNativeMethod } from '@valenced/modules/native'
 import { rm } from '@valenced/modules/native/fs'
 import { pluginStorageDirFor } from '@valenced/plugins/constants'
 import { useState } from 'react'
@@ -12,6 +13,12 @@ import type { JsonStorage } from '@valenced/json-storage'
 import type { PluginManifest, PluginSettingsComponent } from '@valenced/plugins/types'
 import type { ThemesApi } from '@valenced/themes-api/types'
 import type { ComponentProps } from 'react'
+
+declare module '@valenced/modules/native' {
+  interface NativeMethods {
+    'customemojis.readBundledAsset': [[relativePath: string], string]
+  }
+}
 
 const { Button, IconButton, TableRow, TableRowGroup, TextInput, SegmentedControl, useSegmentedControlState } = Design
 const TrashIcon = getAssetIdByName('TrashIcon')!
@@ -35,7 +42,12 @@ interface EmojiPack {
 
 interface Storage {
   packs: Record<string, EmojiPack>
+  bundledDefaults?: string[]
 }
+
+type BundledEmojiPack =
+  | { id: string; name: string; type: 'font'; file: string }
+  | { id: string; name: string; type: 'images'; files: string[] }
 
 interface FilePickerApi {
   pickFile: (mimeTypes: string[]) => Promise<string>
@@ -80,6 +92,64 @@ async function readBase64(source: string) {
   return FileModule.readFile(source, 'base64')
 }
 
+const readBundledAsset = (path: string) =>
+  callNativeMethod('customemojis.readBundledAsset', [path])
+
+async function installBundledDefaults() {
+  const { packs: defaults } = JSON.parse(await readBundledAsset('defaults.json')) as {
+    packs: BundledEmojiPack[]
+  }
+  const current = await storage.get()
+  const packs = { ...current.packs }
+  const seeded = new Set(current.bundledDefaults ?? [])
+  const { DocumentsDirPath } = FileModule.getConstants()
+  let changed = false
+
+  for (const bundled of defaults) {
+    if (seeded.has(bundled.id)) continue
+    if (!/^[a-z0-9-]+$/.test(bundled.id) || !bundled.name)
+      throw new Error(`Invalid bundled emoji pack entry: ${bundled.id}`)
+
+    seeded.add(bundled.id)
+    changed = true
+    if (packs[bundled.id]) continue
+
+    if (bundled.type === 'font') {
+      if (!bundled.file) throw new Error(`Missing font file for bundled pack ${bundled.id}`)
+      const extension = bundled.file.split('.').pop()?.toLowerCase()
+      if (extension !== 'ttf' && extension !== 'otf')
+        throw new Error(`Unsupported font file for bundled pack ${bundled.id}`)
+      const path = `${pluginStorageDirFor(manifest.id)}/emojis/${bundled.id}.${extension}`
+      await FileModule.writeFile(
+        'documents',
+        path.slice(DocumentsDirPath.length + 1),
+        await readBundledAsset(bundled.file),
+        'base64',
+      )
+      packs[bundled.id] = { id: bundled.id, name: bundled.name, type: 'font', path }
+      continue
+    }
+
+    if (bundled.type !== 'images' || bundled.files.length === 0)
+      throw new Error(`Invalid image list for bundled pack ${bundled.id}`)
+    const path = `${pluginStorageDirFor(manifest.id)}/emojis/${bundled.id}`
+    for (const file of bundled.files) {
+      const fileName = file.split('/').pop() ?? ''
+      if (!/^emoji-[0-9a-f]+\.png$/i.test(fileName))
+        throw new Error(`Invalid emoji filename in bundled pack ${bundled.id}: ${fileName}`)
+      await FileModule.writeFile(
+        'documents',
+        `${path.slice(DocumentsDirPath.length + 1)}/${fileName}`,
+        await readBundledAsset(file),
+        'base64',
+      )
+    }
+    packs[bundled.id] = { id: bundled.id, name: bundled.name, type: 'images', path }
+  }
+
+  if (changed) await storage.set({ packs, bundledDefaults: [...seeded] })
+}
+
 async function importImagesPack(name: string, source: string) {
   const id = slug(name)
   const { DocumentsDirPath } = FileModule.getConstants()
@@ -116,12 +186,12 @@ async function removePack(id: string) {
   const cur = await storage.get()
   const rest = { ...cur.packs }
   delete rest[id]
-  await storage.set({ packs: rest }, true)
+  await storage.set({ packs: rest, bundledDefaults: cur.bundledDefaults ?? [] }, true)
   const pack = cur.packs[id]
   if (pack.type === 'images') {
     await rm(`${pluginStorageDirFor(manifest.id)}/emojis/${id}`)
   } else {
-    await rm(`${pluginStorageDirFor(manifest.id)}/emojis/${id}.ttf`)
+    await rm(pack.path)
   }
 }
 
@@ -263,6 +333,7 @@ export default plugin<{ jsonStorage: Storage }>({
 
     themes.registerGroup(Group, { name: 'Emojis Custom' })
 
+    await installBundledDefaults()
     const { packs } = await storage.get()
     for (const [, p] of Object.entries(packs)) registerPack(p)
   },

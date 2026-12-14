@@ -81,7 +81,10 @@ pluginPackages.forEach { plugin ->
         }
 
         plugin.androidPath?.let { androidPath ->
-            val modulePath = ":plugins:${plugin.directory.name}"
+            val modulePath = when (plugin.id) {
+                "customfonts", "customemojis" -> ":plugins:bundled-assets"
+                else -> ":plugins:${plugin.directory.name}"
+            }
             val nativeProject = findProject(modulePath)
                 ?: throw GradleException("$modulePath is required by ${plugin.id}'s manifest")
             dependsOn("$modulePath:dexJar")

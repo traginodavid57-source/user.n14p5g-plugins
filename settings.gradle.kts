@@ -33,4 +33,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "user.n14p5g-plugins"
 
-include("plugins:file-picker")
+include("plugins:file-picker", "plugins:bundled-assets")

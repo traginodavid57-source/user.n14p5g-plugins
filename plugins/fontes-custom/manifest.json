@@ -4,7 +4,7 @@
   "name": "Fontes Custom",
   "description": "Importe fontes .ttf e use a fonte do sistema.",
   "author": "user.n14p5g",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "dependencies": {
     "valenced.api": { "version": ">=1 <2" },
     "discord": { "version": "*" },
@@ -12,5 +12,11 @@
     "valenced.settings.themes": {},
     "file-picker": { "version": "*", "optional": true }
   },
-  "dist": { "script": "index.js" }
+  "dist": {
+    "script": "index.js",
+    "android": {
+      "path": "plugin.jar",
+      "class": "user.n14p5g.bundledassets.BundledAssetsPlugin"
+    }
+  }
 }

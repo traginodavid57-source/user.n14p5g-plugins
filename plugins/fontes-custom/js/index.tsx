@@ -4,6 +4,7 @@ import Page from '@valenced/components/Page'
 import { ToastActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { FileModule } from '@valenced/discord/native'
+import { callNativeMethod } from '@valenced/modules/native'
 import { rm } from '@valenced/modules/native/fs'
 import { pluginStorageDirFor } from '@valenced/plugins/constants'
 import { useState } from 'react'
@@ -13,6 +14,12 @@ import type { PluginManifest, PluginSettingsComponent } from '@valenced/plugins/
 import type { FontVariant, ThemesApi } from '@valenced/themes-api/types'
 import type { ComponentProps } from 'react'
 
+declare module '@valenced/modules/native' {
+  interface NativeMethods {
+    'customfonts.readBundledAsset': [[relativePath: string], string]
+  }
+}
+
 const { Button, IconButton, TableRow, TableRowGroup, TextInput } = Design
 const TrashIcon = getAssetIdByName('TrashIcon')!
 const FolderIcon = getAssetIdByName('FolderIcon')!
@@ -21,6 +28,13 @@ const Weights = { Normal: 400, Medium: 500, Semibold: 600, Bold: 700, ExtraBold:
 
 interface Storage {
   fonts: Record<string, { name: string; path: string }>
+  bundledDefaults?: string[]
+}
+
+interface BundledFont {
+  id: string
+  name: string
+  file: string
 }
 
 interface FilePickerApi {
@@ -76,6 +90,41 @@ async function readBase64(source: string) {
   return FileModule.readFile(source, 'base64')
 }
 
+const readBundledAsset = (path: string) =>
+  callNativeMethod('customfonts.readBundledAsset', [path])
+
+async function installBundledDefaults() {
+  const { fonts: defaults } = JSON.parse(await readBundledAsset('defaults.json')) as {
+    fonts: BundledFont[]
+  }
+  const current = await storage.get()
+  const fonts = { ...current.fonts }
+  const seeded = new Set(current.bundledDefaults ?? [])
+  let changed = false
+
+  for (const font of defaults) {
+    if (seeded.has(font.id)) continue
+    if (!/^[a-z0-9-]+$/.test(font.id) || !font.name || !font.file)
+      throw new Error(`Invalid bundled font entry: ${font.id}`)
+
+    seeded.add(font.id)
+    changed = true
+    if (fonts[font.id]) continue
+
+    const path = `${pluginStorageDirFor(manifest.id)}/fonts/${font.id}.ttf`
+    const { DocumentsDirPath } = FileModule.getConstants()
+    await FileModule.writeFile(
+      'documents',
+      path.slice(DocumentsDirPath.length + 1),
+      await readBundledAsset(font.file),
+      'base64',
+    )
+    fonts[font.id] = { name: font.name, path }
+  }
+
+  if (changed) await storage.set({ fonts, bundledDefaults: [...seeded] })
+}
+
 async function importFont(name: string, source: string) {
   const id = slug(name)
   const { DocumentsDirPath } = FileModule.getConstants()
@@ -95,7 +144,7 @@ async function removeFont(id: string) {
   const cur = await storage.get()
   const rest = { ...cur.fonts }
   delete rest[id]
-  await storage.set({ fonts: rest }, true)
+  await storage.set({ fonts: rest, bundledDefaults: cur.bundledDefaults ?? [] }, true)
   await rm(`${pluginStorageDirFor(manifest.id)}/fonts/${id}.ttf`)
 }
 
@@ -212,6 +261,7 @@ export default plugin<{ jsonStorage: Storage }>({
     themes.registerGroup(Group, { name: 'Fontes Custom' })
     registerSystem()
 
+    await installBundledDefaults()
     const { fonts } = await storage.get()
     for (const [id, f] of Object.entries(fonts)) registerFont(id, f.name, f.path)
   },
