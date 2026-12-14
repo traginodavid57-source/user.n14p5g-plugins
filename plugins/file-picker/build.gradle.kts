@@ -29,7 +29,7 @@ android {
 dependencies {
     implementation("androidx.activity:activity:1.9.0")
     implementation("androidx.core:core-ktx:1.12.0")
-    implementation("app.valenced:api:1.1.0")
+    implementation("app.valenced:api:1.0.0")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
 }
 
