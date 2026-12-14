@@ -8,7 +8,7 @@
       "description": "Importe emojis customizados (imagens ou fonte) e use no Discord.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.5"
+        "latest": "1.0.6"
       },
       "versions": {
         "1.0.1": {
@@ -115,6 +115,27 @@
               "optional": true
             }
           }
+        },
+        "1.0.6": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customemojis@1.0.6.zip",
+          "sha256": "afc5f9d9e6eca1c2952bea3273135644b6754eecc1aaf71f0ed86416534860b1",
+          "size": 30987676,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
         }
       }
     },
@@ -123,7 +144,7 @@
       "description": "Importe fontes .ttf e use a fonte do sistema.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.5"
+        "latest": "1.0.6"
       },
       "versions": {
         "1.0.2": {
@@ -193,6 +214,27 @@
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customfonts@1.0.5.zip",
           "sha256": "da625d8a5dcc61e4081115b6575b3b5ead18aa8bbd1dcf5a5f41ed6c6fa2ed45",
           "size": 1929973,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
+        },
+        "1.0.6": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customfonts@1.0.6.zip",
+          "sha256": "61be64abfb57ca56a8e93c66b8531815c1e89e67c106b0be161f30cdc69c983c",
+          "size": 2108061,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
