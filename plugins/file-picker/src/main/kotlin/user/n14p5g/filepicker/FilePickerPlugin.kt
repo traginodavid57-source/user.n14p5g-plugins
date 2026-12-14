@@ -5,118 +5,127 @@ package user.n14p5g.filepicker
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
+import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import app.valenced.plugins.PluginContext
+import app.valenced.plugins.PluginScope
 import app.valenced.plugins.plugin
-import app.valenced.xposed.api.registerMethod
-import app.valenced.xposed.api.unregisterMethod
-import kotlinx.coroutines.CoroutineScope
+import app.valenced.xposed.api.registerNativeAsyncMethod
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val filePickerController = FilePickerController()
 
 val filePickerPlugin = plugin {
-    private var activity: Activity? = null
-    private var pendingRequest: Channel<Result<Uri>>? = null
-    private val scope = CoroutineScope(Dispatchers.Main)
-    private val job = Job()
+    start { filePickerController.start(this) }
+    stop { filePickerController.stop() }
+}
+
+private class FilePickerController {
+    private var activity: ComponentActivity? = null
+    private var pendingRequest: CompletableDeferred<Uri>? = null
     private var filePickerLauncher: ActivityResultLauncher<Intent>? = null
     private var folderPickerLauncher: ActivityResultLauncher<Intent>? = null
 
-    override fun start(ctx: PluginContext) {
-        activity = ctx.androidContext as? Activity
-        initLaunchers()
-        registerMethods()
-    }
-
-    override fun stop() {
-        job.cancel()
-        unregisterMethod("file-picker.pickFile")
-        unregisterMethod("file-picker.pickFolder")
-    }
-
-    private fun initLaunchers() {
-        activity?.let { act ->
-            filePickerLauncher = act.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
-                handleResult(result)
+    fun start(scope: PluginScope) {
+        scope.withAppActivity { hostActivity ->
+            val componentActivity = hostActivity as? ComponentActivity
+            if (componentActivity == null) {
+                scope.log.w("File picker requires a ComponentActivity")
+                return@withAppActivity
             }
-            folderPickerLauncher = act.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
-                handleResult(result)
-            }
+            registerLaunchers(componentActivity)
         }
-    }
 
-    private fun registerMethods() {
-        registerMethod("file-picker.pickFile") { mimeTypes: List<String> ->
+        scope.registerNativeAsyncMethod("file-picker.pickFile") { args ->
+            val mimeTypes = (args.firstOrNull() as? List<*>)
+                ?.filterIsInstance<String>()
+                .orEmpty()
             pickFile(mimeTypes)
         }
-        registerMethod("file-picker.pickFolder") {
+        scope.registerNativeAsyncMethod("file-picker.pickFolder") {
             pickFolder()
         }
     }
 
-    private fun pickFile(mimeTypes: List<String>): ReceiveChannel<Result<Uri>> {
-        val channel = Channel<Result<Uri>>(1)
-        pendingRequest = channel
-
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = if (mimeTypes.size == 1) mimeTypes[0] else "*/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
-        }
-
-        filePickerLauncher?.launch(intent) ?: channel.send(Result.failure(Exception("No activity")))
-
-        return channel
+    fun stop() {
+        pendingRequest?.cancel()
+        pendingRequest = null
+        filePickerLauncher?.unregister()
+        folderPickerLauncher?.unregister()
+        filePickerLauncher = null
+        folderPickerLauncher = null
+        activity = null
     }
 
-    private fun pickFolder(): ReceiveChannel<Result<Uri>> {
-        val channel = Channel<Result<Uri>>(1)
-        pendingRequest = channel
+    private fun registerLaunchers(componentActivity: ComponentActivity) {
+        if (activity === componentActivity) return
 
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.ROOT_URI)
+        filePickerLauncher?.unregister()
+        folderPickerLauncher?.unregister()
+        activity = componentActivity
+        filePickerLauncher = componentActivity.activityResultRegistry.register(
+            "file-picker.pickFile",
+            ActivityResultContracts.StartActivityForResult(),
+            ::handleResult,
+        )
+        folderPickerLauncher = componentActivity.activityResultRegistry.register(
+            "file-picker.pickFolder",
+            ActivityResultContracts.StartActivityForResult(),
+            ::handleResult,
+        )
+    }
+
+    private suspend fun pickFile(mimeTypes: List<String>): String =
+        launchPicker(filePickerLauncher) {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = if (mimeTypes.size == 1) mimeTypes[0] else "*/*"
+                if (mimeTypes.size > 1) {
+                    putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+                }
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+            }
         }
 
-        folderPickerLauncher?.launch(intent) ?: channel.send(Result.failure(Exception("No activity")))
+    private suspend fun pickFolder(): String =
+        launchPicker(folderPickerLauncher) {
+            Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        }
 
-        return channel
+    private suspend fun launchPicker(
+        launcher: ActivityResultLauncher<Intent>?,
+        intent: () -> Intent,
+    ): String {
+        val result = CompletableDeferred<Uri>()
+        withContext(Dispatchers.Main.immediate) {
+            val currentLauncher = launcher
+                ?: throw IllegalStateException("File picker activity is not available")
+            pendingRequest?.cancel(CancellationException("Superseded by another picker request"))
+            pendingRequest = result
+            currentLauncher.launch(intent())
+        }
+        return result.await().toString()
     }
 
     private fun handleResult(result: ActivityResult) {
-        val channel = pendingRequest ?: return
+        val request = pendingRequest ?: return
         pendingRequest = null
 
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val uri = result.data?.data
-            uri?.let {
-                // Persist permission
-                activity?.contentResolver?.takePersistableUriPermission(
-                    it,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-                channel.send(Result.success(it))
-            } ?: channel.send(Result.failure(Exception("No URI returned")))
-        } else {
-            channel.send(Result.failure(Exception("User cancelled")))
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            request.completeExceptionally(CancellationException("Picker was cancelled"))
+            return
         }
-        channel.close()
-    }
-}
 
-sealed class Result<out T> {
-    data class Success<out T>(val value: T) : Result<T>()
-    data class Failure(val error: Exception) : Result<Nothing>()
-
-    companion object {
-        fun <T> success(value: T): Result<T> = Success(value)
-        fun <T> failure(error: Exception): Result<T> = Failure(error)
+        val permissionFlags = (result.data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) or
+            (result.data.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        if (permissionFlags != 0) {
+            activity?.contentResolver?.takePersistableUriPermission(uri, permissionFlags)
+        }
+        request.complete(uri)
     }
 }
