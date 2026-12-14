@@ -12,7 +12,6 @@ pluginManagement {
             }
         }
     }
-    // Resolution strategy is handled by version catalogs in plugins
 }
 
 dependencyResolutionManagement {
@@ -27,6 +26,11 @@ dependencyResolutionManagement {
                 username = providers.gradleProperty("GitHubPackagesUsername").forUseAtConfigurationTime().orNull ?: ""
                 password = providers.gradleProperty("GitHubPackagesPassword").forUseAtConfigurationTime().orNull ?: ""
             }
+        }
+    }
+    versionCatalogs {
+        create("libs") {
+            from(files("gradle/libs.versions.toml"))
         }
     }
 }
