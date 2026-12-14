@@ -12,16 +12,7 @@ pluginManagement {
             }
         }
     }
-    resolutionStrategy {
-        eachPlugin {
-            if (requested.id.id == "com.android.application" || requested.id.id == "com.android.library") {
-                useModule("com.android.tools.build:gradle:8.7.2")
-            }
-            if (requested.id.id == "org.jetbrains.kotlin.android") {
-                useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21")
-            }
-        }
-    }
+    // Resolution strategy is handled by version catalogs in plugins
 }
 
 dependencyResolutionManagement {
@@ -38,7 +29,6 @@ dependencyResolutionManagement {
             }
         }
     }
-    // Version catalog is defined in plugins/*/build.gradle.kts via libs.versions.toml
 }
 
 rootProject.name = "user.n14p5g-plugins"
