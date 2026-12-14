@@ -1,0 +1,39 @@
+{
+  "name": "user.n14p5g-plugins",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "valenced-plugin build",
+    "build:dev": "valenced-plugin build --dev",
+    "plan-releases": "valenced-plugin plan-releases",
+    "serve": "valenced-plugin serve"
+  },
+  "dependencies": {
+    "@valenced/plugin-cli": "git+https://github.com/Valenced/valenced-plugin-cli.git",
+    "@valenced/types": "git+https://github.com/Valenced/valenced-types.git",
+    "@valenced/themes-api": "git+https://github.com/Valenced/valenced-themes-types.git"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "react-native": "0.76.5",
+    "typescript": "^5.7.2"
+  },
+  "overrides": {
+    "@react-native/community-cli-plugin": "npm:dry-uninstall",
+    "@react-native/codegen": "npm:dry-uninstall",
+    "babel-jest": "npm:dry-uninstall",
+    "babel-plugin-syntax-hermes-parser": "npm:dry-uninstall",
+    "hermes-compiler": "npm:dry-uninstall",
+    "jsc-android": "npm:dry-uninstall",
+    "react-devtools-core": "npm:dry-uninstall",
+    "recyclerlistview": "npm:dry-uninstall",
+    "react-native-gesture-handler": "npm:dry-uninstall",
+    "react-native-screens": "npm:dry-uninstall"
+  },
+  "trustedDependencies": [
+    "@valenced/plugin-cli",
+    "@swc/core"
+  ]
+}

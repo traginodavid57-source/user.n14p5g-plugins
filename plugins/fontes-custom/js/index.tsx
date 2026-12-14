@@ -1,0 +1,169 @@
+/// <reference types="@valenced/themes-api" />
+import { getAssetIdByName } from '@valenced/assets'
+import Page from '@valenced/components/Page'
+import { ToastActionCreators } from '@valenced/discord/actions'
+import { Design } from '@valenced/discord/design'
+import { FileModule } from '@valenced/discord/native'
+import { rm } from '@valenced/modules/native/fs'
+import { pluginStorageDirFor } from '@valenced/plugins/constants'
+import { useState } from 'react'
+import { ScrollView } from 'react-native'
+import type { JsonStorage } from '@valenced/json-storage'
+import type { PluginManifest, PluginSettingsComponent } from '@valenced/plugins/types'
+import type { FontVariant, ThemesApi } from '@valenced/themes-api/types'
+import type { ComponentProps } from 'react'
+
+const { Button, IconButton, TableRow, TableRowGroup, TextInput } = Design
+const TrashIcon = getAssetIdByName('TrashIcon')!
+const Group = 'custom-fonts'
+const Weights = { Normal: 400, Medium: 500, Semibold: 600, Bold: 700, ExtraBold: 800 }
+
+interface Storage {
+  fonts: Record<string, { name: string; path: string }>
+}
+
+let storage: JsonStorage<Storage>
+let manifest: PluginManifest
+let themes: ThemesApi
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+function registerFont(id: string, name: string, path: string) {
+  const families: Record<string, FontVariant[]> = {}
+  for (const [style, weight] of Object.entries(Weights))
+    families[`ggsans-${style}`] = [
+      { path, weight },
+      { path, weight, italic: true },
+    ]
+  themes.registerFontPack(Group, id, {
+    name,
+    description: 'Fonte importada',
+    families,
+  })
+}
+
+function registerSystem() {
+  const families: Record<string, 'system-ui'> = {}
+  for (const style of Object.keys(Weights)) families[`ggsans-${style}`] = 'system-ui'
+  themes.registerFontPack(Group, 'system', {
+    name: 'Fonte do sistema',
+    description: 'Usa a fonte do aparelho',
+    families,
+  })
+}
+
+async function readBase64(source: string) {
+  if (/^https?:\/\//.test(source)) {
+    const res = await fetch(source)
+    if (!res.ok) throw new Error(`Erro ${res.status}`)
+    const bytes = new Uint8Array(await res.arrayBuffer())
+    let bin = ''
+    for (let i = 0; i < bytes.length; i += 0x8000)
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    return btoa(bin)
+  }
+  return source.startsWith('content://')
+    ? FileModule.readAsset(source, 'base64')
+    : FileModule.readFile(source, 'base64')
+}
+
+async function importFont(name: string, source: string) {
+  const id = slug(name)
+  const { DocumentsDirPath } = FileModule.getConstants()
+  const path = `${pluginStorageDirFor(manifest.id)}/fonts/${id}.ttf`
+  await FileModule.writeFile(
+    'documents',
+    path.slice(DocumentsDirPath.length + 1),
+    await readBase64(source),
+    'base64',
+  )
+  await storage.set({ fonts: { [id]: { name, path } } })
+  registerFont(id, name, path)
+}
+
+async function removeFont(id: string) {
+  const cur = await storage.get()
+  const rest = { ...cur.fonts }
+  delete rest[id]
+  await storage.set({ fonts: rest }, true)
+  await rm(`${pluginStorageDirFor(manifest.id)}/fonts/${id}.ttf`)
+}
+
+const toast = (e: unknown) =>
+  ToastActionCreators.open('CUSTOM_FONTS_ERROR', {
+    text: e instanceof Error ? e.message : String(e),
+    variant: 'critical',
+  })
+
+type Props = ComponentProps<PluginSettingsComponent<{ jsonStorage: Storage }>>
+
+function Settings({ api: { jsonStorage } }: Props) {
+  const fonts = Object.entries(jsonStorage.use()?.fonts ?? {})
+  const [name, setName] = useState('')
+  const [source, setSource] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const add = () => {
+    setBusy(true)
+    importFont(name.trim(), source.trim())
+      .then(() => {
+        setName('')
+        setSource('')
+      }, toast)
+      .finally(() => setBusy(false))
+  }
+
+  return (
+    <ScrollView>
+      <Page>
+        <TextInput label="Nome da fonte" value={name} onChange={setName} size="md" />
+        <TextInput
+          label="URL ou caminho do .ttf"
+          value={source}
+          onChange={setSource}
+          placeholder="https://.../fonte.ttf ou /storage/.../fonte.ttf"
+          size="md"
+        />
+        <Button
+          text="Importar fonte"
+          variant="primary"
+          disabled={busy || !name.trim() || !source.trim()}
+          onPress={add}
+        />
+        <TableRowGroup title="Fontes importadas">
+          {!fonts.length && <TableRow label="Nenhuma fonte importada" disabled />}
+          {fonts.map(([id, f]) => (
+            <TableRow
+              key={id}
+              label={f.name}
+              trailing={
+                <IconButton
+                  icon={TrashIcon}
+                  size="sm"
+                  variant="destructive"
+                  onPress={() => removeFont(id).catch(toast)}
+                />
+              }
+            />
+          ))}
+        </TableRowGroup>
+      </Page>
+    </ScrollView>
+  )
+}
+
+export default plugin<{ jsonStorage: Storage }>({
+  jsonStorage: { load: true, default: { fonts: {} } },
+  async start(api) {
+    storage = api.jsonStorage
+    manifest = api.plugin.manifest
+    themes = api.themes
+
+    themes.registerGroup(Group, { name: 'Fontes Custom' })
+    registerSystem()
+
+    const { fonts } = await storage.get()
+    for (const [id, f] of Object.entries(fonts)) registerFont(id, f.name, f.path)
+  },
+  SettingsComponent: Settings,
+})
