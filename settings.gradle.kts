@@ -4,6 +4,7 @@ pluginManagement {
         google()
         mavenCentral()
         mavenLocal()
+        maven(url = "https://api.xposed.info/")
         maven {
             url = uri("https://maven.pkg.github.com/Valenced/valenced")
             credentials {
