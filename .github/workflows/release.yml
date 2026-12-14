@@ -117,25 +117,13 @@ jobs:
         if: steps.plan.outputs.has-releases == 'true'
         run: echo "Releases planned"
 
-      - name: Build plugins
+      - name: Build all plugins
         if: steps.plan.outputs.has-releases == 'true'
         run: |
-          pwd
-          ls -la
-          # Extract plugin names and generate gradle task names
-          PLUGIN_NAMES=$(jq -r '.[] | .name' plan.json)
-          TASKS=""
-          for name in $PLUGIN_NAMES; do
-            # Convert kebab-case to PascalCase for gradle task
-            task=$(echo "$name" | sed 's/-\([a-z]\)/\U\1/g' | sed 's/^\([a-z]\)/\U\1/')
-            TASKS="$TASKS package$task"
-          done
-          echo "Building tasks: $TASKS"
-          ./gradlew --no-daemon $TASKS
+          ./gradlew --no-daemon packageAllPlugins
 
       - name: Copy artifacts to pool
         if: steps.plan.outputs.has-releases == 'true'
-        working-directory: ${{ github.workspace }}
         run: |
           mkdir -p published/pool
           jq -r '.[] | "\(.name)/build/dist/\(.id)@\(.version).zip"' plan.json | while read artifact; do
