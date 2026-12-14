@@ -24,16 +24,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Checkout or create pool branch
-        id: checkout-pool
+      - name: Checkout pool branch
         run: |
-          git fetch origin ${{ env.POOL_BRANCH }} 2>/dev/null || true
-          if git show-ref --verify --quiet refs/remotes/origin/${{ env.POOL_BRANCH }}; then
-            echo "Branch exists, checking out..."
-            git worktree add published ${{ env.POOL_BRANCH }}
+          if git ls-remote --exit-code --heads origin ${{ env.POOL_BRANCH }}; then
+            echo "Branch exists, cloning..."
+            git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published
           else
             echo "Branch doesn't exist, creating..."
-            git worktree add -b ${{ env.POOL_BRANCH }} published
+            git clone --branch ${{ env.POOL_BRANCH }} --single-branch https://github.com/${{ github.repository }} published 2>/dev/null || \
+            (mkdir published && cd published && git init && git checkout -b ${{ env.POOL_BRANCH }})
             cd published
             mkdir -p pool
             echo '{"name":"user.n14p5g-plugins","description":"Valenced plugins catalog by n14p5g","channels":{},"versions":{}}' > index.json
