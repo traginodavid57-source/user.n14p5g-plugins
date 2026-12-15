@@ -5,6 +5,7 @@ import { ToastActionCreators } from '@valenced/discord/actions'
 import { Tokens } from '@valenced/discord/common/tokens'
 import { Design } from '@valenced/discord/design'
 import { FileModule } from '@valenced/discord/native'
+import { callNativeMethod } from '@valenced/modules/native'
 import { rm } from '@valenced/modules/native/fs'
 import { pluginStorageDirFor } from '@valenced/plugins/constants'
 import { useState } from 'react'
@@ -13,6 +14,13 @@ import type { JsonStorage } from '@valenced/json-storage'
 import type { PluginManifest, PluginSettingsComponent } from '@valenced/plugins/types'
 import type { ThemeColors, ThemesApi } from '@valenced/themes-api/types'
 import type { ComponentProps } from 'react'
+
+declare module '@valenced/modules/native' {
+  interface NativeMethods {
+    'customthemes.readBundledAsset': [[relativePath: string], string]
+    'customthemes.readBundledText': [[relativePath: string], string]
+  }
+}
 
 const { Button, IconButton, TableRow, TableRowGroup, TextInput } = Design
 const TrashIcon = getAssetIdByName('TrashIcon')!
@@ -34,6 +42,19 @@ interface ThemeEntry {
 
 interface Storage {
   themes: Record<string, ThemeEntry>
+  bundledDefaults?: string[]
+}
+
+interface BundledTheme {
+  id: string
+  name: string
+  file?: string
+  opacity?: number
+  blur?: number
+  dimming?: number
+  background?: string
+  text?: string
+  accent?: string
 }
 
 interface FilePickerApi {
@@ -49,6 +70,12 @@ let filePicker: FilePickerApi | null = null
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
+
+function boundedDefault(value: number | undefined, fallback: number, min: number, max: number, label: string) {
+  const result = value ?? fallback
+  if (!Number.isFinite(result)) throw new Error(`Invalid ${label} in bundled theme`)
+  return clamp(result, min, max)
+}
 
 /** Mixes a #RRGGBB color toward black (amount < 0) or white (amount > 0). */
 function shade(hex: string, amount: number) {
@@ -100,6 +127,74 @@ function registerEntry(id: string, t: ThemeEntry) {
       ? { path: t.wallpaper, opacity: t.opacity, blur: t.blur, dimming: t.dimming }
       : undefined,
   })
+}
+
+const readBundledAsset = (path: string) =>
+  callNativeMethod('customthemes.readBundledAsset', [path])
+const readBundledText = (path: string) =>
+  callNativeMethod('customthemes.readBundledText', [path])
+
+async function installBundledDefaults() {
+  const { themes: defaults } = JSON.parse(await readBundledText('defaults.json')) as {
+    themes: BundledTheme[]
+  }
+  if (!Array.isArray(defaults)) throw new Error('Invalid bundled themes manifest')
+
+  const current = await storage.get()
+  const saved = { ...current.themes }
+  const seeded = new Set(current.bundledDefaults ?? [])
+  const { DocumentsDirPath } = FileModule.getConstants()
+  let changed = false
+
+  for (const bundled of defaults) {
+    if (seeded.has(bundled.id)) continue
+    if (
+      typeof bundled.id !== 'string' ||
+      !/^[a-z0-9-]+$/.test(bundled.id) ||
+      typeof bundled.name !== 'string' ||
+      !bundled.name.trim()
+    )
+      throw new Error(`Invalid bundled theme entry: ${bundled.id}`)
+
+    seeded.add(bundled.id)
+    changed = true
+    if (saved[bundled.id]) continue
+
+    const colors = {
+      background: bundled.background,
+      text: bundled.text,
+      accent: bundled.accent,
+    }
+    for (const [label, value] of Object.entries(colors))
+      if (value && !HEX.test(value))
+        throw new Error(`Invalid ${label} color in bundled theme ${bundled.id}`)
+
+    let wallpaper: string | undefined
+    if (bundled.file) {
+      if (typeof bundled.file !== 'string') throw new Error(`Invalid wallpaper file in bundled theme ${bundled.id}`)
+      const base64 = await readBundledAsset(bundled.file)
+      wallpaper = `${pluginStorageDirFor(manifest.id)}/wallpapers/${bundled.id}-${Date.now()}.${extensionOf(base64)}`
+      await FileModule.writeFile(
+        'documents',
+        wallpaper.slice(DocumentsDirPath.length + 1),
+        base64,
+        'base64',
+      )
+    }
+
+    saved[bundled.id] = {
+      name: bundled.name.trim(),
+      wallpaper,
+      opacity: boundedDefault(bundled.opacity, 1, 0, 1, 'opacity'),
+      blur: boundedDefault(bundled.blur, 0, 0, 100, 'blur'),
+      dimming: boundedDefault(bundled.dimming, 0.7, 0, 1, 'dimming'),
+      background: colors.background,
+      text: colors.text,
+      accent: colors.accent,
+    }
+  }
+
+  if (changed) await storage.set({ themes: saved, bundledDefaults: [...seeded] })
 }
 
 async function readBase64(source: string) {
@@ -249,7 +344,7 @@ function Settings({ api: { jsonStorage } }: Props) {
     const rest = { ...cur.themes }
     const wallpaper = rest[id]?.wallpaper
     delete rest[id]
-    await storage.set({ themes: rest }, true)
+    await storage.set({ themes: rest, bundledDefaults: cur.bundledDefaults ?? [] }, true)
     if (isLocal(wallpaper)) await rm(wallpaper!).catch(() => {})
     if (editingId === id) reset()
     notify('Tema removido. Recarregue o app para sumir da lista.')
@@ -342,6 +437,7 @@ export default plugin<{ jsonStorage: Storage }>({
       description: 'Temas criados no plugin Custom Themes',
     })
 
+    await installBundledDefaults()
     const { themes: saved } = await storage.get()
     for (const [id, t] of Object.entries(saved)) registerEntry(id, t)
   },

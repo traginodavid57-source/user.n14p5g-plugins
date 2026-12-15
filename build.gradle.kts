@@ -82,7 +82,7 @@ pluginPackages.forEach { plugin ->
 
         plugin.androidPath?.let { androidPath ->
             val modulePath = when (plugin.id) {
-                "customfonts", "customemojis" -> ":plugins:bundled-assets"
+                "customfonts", "customemojis", "customthemes" -> ":plugins:bundled-assets"
                 else -> ":plugins:${plugin.directory.name}"
             }
             val nativeProject = findProject(modulePath)
