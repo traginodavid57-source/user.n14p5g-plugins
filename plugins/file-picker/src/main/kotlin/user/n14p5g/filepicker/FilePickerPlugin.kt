@@ -112,13 +112,13 @@ private class FilePickerController {
         }
 
     private suspend fun saveFile(fileName: String, mimeType: String, contents: String): String {
-        val uri = launchPicker {
+        val uri = Uri.parse(launchPicker {
             Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = mimeType
                 putExtra(Intent.EXTRA_TITLE, fileName)
             }
-        }
+        })
         val currentActivity = activity
             ?: throw IllegalStateException("File picker activity is not available")
         currentActivity.contentResolver.openOutputStream(uri, "wt")?.use {
