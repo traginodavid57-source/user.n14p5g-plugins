@@ -301,7 +301,7 @@
       "description": "Crie temas personalizados com wallpaper (inclusive GIF/WebP animado) e cores.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -345,15 +345,36 @@
               "optional": true
             }
           }
+        },
+        "1.0.2": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customthemes@1.0.2.zip",
+          "sha256": "d6a8346f488b2530c4b308577de613165d5cd46810032dcf218ff8558059a15f",
+          "size": 1933871,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
         }
       }
     },
     "file-picker": {
       "name": "File Picker",
-      "description": "System file picker (SAF) para plugins escolherem arquivos/pastas locais.",
+      "description": "Seletor SAF para escolher, importar e exportar arquivos e pastas.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.6"
+        "latest": "1.0.7"
       },
       "versions": {
         "1.0.0": {
@@ -438,6 +459,19 @@
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/file-picker@1.0.6.zip",
           "sha256": "0c59593bfd28ec22a1417d0299870af8af00ec2c161897ba3343d09a01566513",
           "size": 1932455,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.7": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/file-picker@1.0.7.zip",
+          "sha256": "2ceadf77cd5df348e507d948ad5ccec3e90144a09592b56ec2b517bfbde62401",
+          "size": 1934236,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
