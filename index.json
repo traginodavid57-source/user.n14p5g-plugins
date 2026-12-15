@@ -416,7 +416,7 @@
       "description": "Organize conversas diretas em categorias recolhíveis.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -436,6 +436,19 @@
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/dm-categories@1.0.1.zip",
           "sha256": "5ee01b638ab9aec467a8bb6c865a32067f28d03cbba7c113fbb10fd892d596d0",
           "size": 4137,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/dm-categories@1.0.2.zip",
+          "sha256": "252af2b73fe4f65cd34e52999274e8c6ce787c5665d2f0daec8e6c2e01951db0",
+          "size": 4339,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
