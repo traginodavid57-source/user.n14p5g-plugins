@@ -9,6 +9,6 @@ plugin.
 
 O plugin acrescenta as opções de categoria ao menu nativo de toque longo das
 DMs e reorganiza os itens com um hook de JSX no `FlashList`. A integração usa
-identificadores internos do app e reconhece canais privados do Discord (tipos
-`1` e `3` com campos de canal), então é experimental e pode exigir ajustes após
+identificadores internos do app e relaciona os itens da lista aos IDs do
+`PrivateChannelSortStore`; por isso é experimental e pode exigir ajustes após
 atualizações do Valenced. O plugin não altera nem exclui conversas.

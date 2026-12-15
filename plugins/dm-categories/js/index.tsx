@@ -1,5 +1,6 @@
 import { ActionSheetActionCreators } from '@valenced/discord/actions';
 import { Design } from '@valenced/discord/design';
+import { Stores } from '@valenced/discord/flux';
 import { before } from '@valenced/patcher';
 import type { PluginSettingsComponent } from '@valenced/plugins/types';
 import {
@@ -26,15 +27,6 @@ interface Storage {
   categories: Category[];
 }
 
-interface ChannelLike {
-  id: string;
-  type: number;
-  recipientIds?: unknown;
-  recipients?: unknown;
-  lastMessageId?: unknown;
-  isDM?: unknown;
-}
-
 interface CategoryHeaderItem {
   __dmCategoryHeader: true;
   category: Category;
@@ -46,6 +38,12 @@ interface RuntimeListProps {
   keyExtractor?: (item: unknown, index: number) => string;
   getItemType?: (item: unknown, index: number) => string | number | undefined;
   extraData?: unknown;
+}
+
+interface PrivateChannelStores {
+  PrivateChannelSortStore?: {
+    getPrivateChannelIds(): string[];
+  };
 }
 
 interface ActionSheetTreeProps {
@@ -83,24 +81,33 @@ let categoryIdCounter = 0;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-function getChannel(item: unknown): ChannelLike | null {
-  if (!isObject(item) || typeof item.id !== 'string' || typeof item.type !== 'number') return null;
-  if (item.type !== 1 && item.type !== 3) return null;
-  if (
-    !Array.isArray(item.recipientIds) &&
-    !Array.isArray(item.recipients) &&
-    !('lastMessageId' in item) &&
-    item.isDM !== true
-  )
-    return null;
-  return {
-    id: item.id,
-    type: item.type,
-    recipientIds: item.recipientIds,
-    recipients: item.recipients,
-    lastMessageId: item.lastMessageId,
-    isDM: item.isDM,
-  };
+function privateChannelIds() {
+  const stores = Stores as unknown as PrivateChannelStores;
+  return new Set(stores.PrivateChannelSortStore?.getPrivateChannelIds().map(String) ?? []);
+}
+
+function itemChannelId(item: unknown) {
+  if (typeof item === 'string') return item;
+  if (!isObject(item)) return undefined;
+  if (typeof item.id === 'string') return item.id;
+  if (typeof item.channelId === 'string') return item.channelId;
+  if (typeof item.channel_id === 'string') return item.channel_id;
+  if (isObject(item.channel) && typeof item.channel.id === 'string') return item.channel.id;
+  return undefined;
+}
+
+function dmChannelId(item: unknown, privateIds: Set<string>) {
+  const id = itemChannelId(item);
+  return id && privateIds.has(id) ? id : undefined;
+}
+
+function looksLikeDMList(data: readonly unknown[], privateIds: Set<string>) {
+  const itemsWithIds = data.filter(itemChannelId);
+  return (
+    itemsWithIds.length > 0 &&
+    itemsWithIds.filter((item) => dmChannelId(item, privateIds)).length >=
+      Math.ceil(itemsWithIds.length * 0.6)
+  );
 }
 
 function isCategoryHeader(item: unknown): item is CategoryHeaderItem {
@@ -122,7 +129,11 @@ function readCategories(value: unknown): Category[] {
   );
 }
 
-function categoryListData(data: readonly unknown[], categories: Category[]) {
+function categoryListData(
+  data: readonly unknown[],
+  categories: Category[],
+  privateIds: Set<string>
+) {
   const ordered = [...categories].sort((a, b) => Number(b.pinned) - Number(a.pinned));
   const assigned = new Set(ordered.flatMap((category) => category.channelIds));
   const result: Array<unknown | CategoryHeaderItem> = [];
@@ -131,14 +142,14 @@ function categoryListData(data: readonly unknown[], categories: Category[]) {
     result.push({ __dmCategoryHeader: true, category });
     if (category.collapsed) continue;
     for (const item of data) {
-      const channel = getChannel(item);
-      if (channel && category.channelIds.includes(channel.id)) result.push(item);
+      const channelId = dmChannelId(item, privateIds);
+      if (channelId && category.channelIds.includes(channelId)) result.push(item);
     }
   }
 
   for (const item of data) {
-    const channel = getChannel(item);
-    if (!channel || !assigned.has(channel.id)) result.push(item);
+    const channelId = dmChannelId(item, privateIds);
+    if (!channelId || !assigned.has(channelId)) result.push(item);
   }
   return result;
 }
@@ -297,15 +308,16 @@ function EnhancedList({ element }: { element: ReactElement<RuntimeListProps> }) 
   const categories = readCategories(saved?.categories);
   if (!data || !renderItem) return element;
 
-  const transformed = categoryListData(data, categories);
+  const privateIds = privateChannelIds();
+  const transformed = categoryListData(data, categories, privateIds);
   const originalIndexByChannelId = new Map<string, number>();
   data.forEach((item, index) => {
-    const channel = getChannel(item);
-    if (channel) originalIndexByChannelId.set(channel.id, index);
+    const channelId = dmChannelId(item, privateIds);
+    if (channelId) originalIndexByChannelId.set(channelId, index);
   });
   const originalIndex = (item: unknown, fallback: number) => {
-    const channel = getChannel(item);
-    return channel ? (originalIndexByChannelId.get(channel.id) ?? fallback) : fallback;
+    const channelId = dmChannelId(item, privateIds);
+    return channelId ? (originalIndexByChannelId.get(channelId) ?? fallback) : fallback;
   };
   const patchedRenderItem: NonNullable<RuntimeListProps['renderItem']> = (info) => {
     if (isCategoryHeader(info.item)) return <CategoryHeader category={info.item.category} />;
@@ -322,7 +334,7 @@ function EnhancedList({ element }: { element: ReactElement<RuntimeListProps> }) 
           isCategoryHeader(item)
             ? `dm-category-${item.category.id}`
             : (props.keyExtractor?.(item, originalIndex(item, index)) ??
-              getChannel(item)?.id ??
+              itemChannelId(item) ??
               `dm-category-row-${index}`),
         getItemType: (item, index) =>
           isCategoryHeader(item)
@@ -379,8 +391,8 @@ function Settings({
         categoria.
       </Text>
       <Text style={{ color: '#F0B232', fontSize: 12, marginBottom: 14 }}>
-        Integração experimental: depende do menu interno de DMs e da lista usar FlashList com canais
-        no formato esperado.
+        Integração experimental: depende do menu interno de DMs e da lista usar FlashList com itens
+        reconhecidos pelo PrivateChannelSortStore.
       </Text>
       <TextInput
         value={name}
@@ -532,7 +544,7 @@ export default plugin<{ jsonStorage: Storage }>({
     unpatch = api.unscoped.react.jsxRuntime.afterJSX(FlashList, (element) => {
       const props = element.props as RuntimeListProps;
       if (!Array.isArray(props.data) || !props.renderItem) return element;
-      if (!props.data.some((item) => getChannel(item))) return element;
+      if (!looksLikeDMList(props.data, privateChannelIds())) return element;
       return <EnhancedList element={element as ReactElement<RuntimeListProps>} />;
     });
   },
