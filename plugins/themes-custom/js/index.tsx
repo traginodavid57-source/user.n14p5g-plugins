@@ -9,7 +9,7 @@ import { callNativeMethod } from '@valenced/modules/native'
 import { rm } from '@valenced/modules/native/fs'
 import { pluginStorageDirFor } from '@valenced/plugins/constants'
 import { useState } from 'react'
-import { ScrollView } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import type { JsonStorage } from '@valenced/json-storage'
 import type { PluginManifest, PluginSettingsComponent } from '@valenced/plugins/types'
 import type { ThemeColors, ThemesApi } from '@valenced/themes-api/types'
@@ -30,6 +30,21 @@ const FolderIcon = getAssetIdByName('FolderIcon')!
 const Group = 'custom-themes'
 const RANDOM_WALLPAPER_ID = '__random-wallpaper'
 const HEX = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i
+const PRESET_COLORS = [
+  { name: 'Grafite', hex: '#111827' },
+  { name: 'Ardósia', hex: '#334155' },
+  { name: 'Cinza', hex: '#6B7280' },
+  { name: 'Branco', hex: '#F9FAFB' },
+  { name: 'Vermelho', hex: '#EF4444' },
+  { name: 'Laranja', hex: '#F97316' },
+  { name: 'Amarelo', hex: '#F59E0B' },
+  { name: 'Verde', hex: '#22C55E' },
+  { name: 'Menta', hex: '#14B8A6' },
+  { name: 'Azul', hex: '#3B82F6' },
+  { name: 'Índigo', hex: '#6366F1' },
+  { name: 'Roxo', hex: '#8B5CF6' },
+  { name: 'Rosa', hex: '#EC4899' },
+]
 
 interface ThemeEntry {
   name: string
@@ -83,6 +98,12 @@ interface FilePickerApi {
   isAvailable: boolean
 }
 
+interface ColorPaletteProps {
+  label: string
+  value: string
+  onSelect: (hex: string) => void
+}
+
 let storage: JsonStorage<Storage>
 let manifest: PluginManifest
 let themes: ThemesApi
@@ -95,6 +116,43 @@ function boundedDefault(value: number | undefined, fallback: number, min: number
   const result = value ?? fallback
   if (!Number.isFinite(result)) throw new Error(`Invalid ${label} in bundled theme`)
   return clamp(result, min, max)
+}
+
+function ColorPalette({ label, value, onSelect }: ColorPaletteProps) {
+  return (
+    <View style={{ marginTop: 4, marginBottom: 8 }}>
+      <Text style={{ color: '#B5BAC1', fontSize: 13, marginBottom: 4 }}>{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={{ flexDirection: 'row', paddingVertical: 4 }}>
+          {PRESET_COLORS.map((color) => {
+            const selected = value.toLowerCase() === color.hex.toLowerCase()
+            return (
+              <Pressable
+                key={color.hex}
+                accessibilityRole="button"
+                accessibilityLabel={`${color.name}, ${color.hex}`}
+                accessibilityState={{ selected }}
+                onPress={() => onSelect(color.hex)}
+                style={{ width: 48, alignItems: 'center', marginRight: 8 }}
+              >
+                <View
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 15,
+                    backgroundColor: color.hex,
+                    borderWidth: selected ? 3 : 1,
+                    borderColor: selected ? '#5865F2' : '#6D6F78',
+                  }}
+                />
+                <Text style={{ color: '#B5BAC1', fontSize: 10, marginTop: 3 }}>{color.name}</Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </ScrollView>
+    </View>
+  )
 }
 
 /** Mixes a #RRGGBB color toward black (amount < 0) or white (amount > 0). */
@@ -663,8 +721,11 @@ function Settings({ api: { jsonStorage } }: Props) {
           size="md"
         />
         <TextInput label="Cor de fundo (#RRGGBB)" value={background} onChange={setBackground} size="md" />
+        <ColorPalette label="Sugestões para o fundo" value={background} onSelect={setBackground} />
         <TextInput label="Cor do texto (#RRGGBB)" value={text} onChange={setText} size="md" />
+        <ColorPalette label="Sugestões para o texto" value={text} onSelect={setText} />
         <TextInput label="Cor de destaque (#RRGGBB)" value={accent} onChange={setAccent} size="md" />
+        <ColorPalette label="Sugestões para o destaque" value={accent} onSelect={setAccent} />
         <Button
           text={editingId ? 'Salvar alterações' : 'Criar tema'}
           variant="primary"

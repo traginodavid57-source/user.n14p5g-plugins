@@ -4,7 +4,7 @@
   "name": "Custom Themes",
   "description": "Crie temas personalizados com wallpaper (inclusive GIF/WebP animado) e cores.",
   "author": "user.n14p5g",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "dependencies": {
     "valenced.api": { "version": ">=1 <2" },
     "discord": { "version": "*" },
