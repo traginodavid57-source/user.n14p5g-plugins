@@ -2,9 +2,9 @@
   "format": 1,
   "id": "file-picker",
   "name": "File Picker",
-  "description": "System file picker (SAF) para plugins escolherem arquivos/pastas locais.",
+  "description": "Seletor SAF para escolher, importar e exportar arquivos e pastas.",
   "author": "user.n14p5g",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "dependencies": {
     "valenced.api": { "version": ">=1 <2" },
     "discord": { "version": "*" }

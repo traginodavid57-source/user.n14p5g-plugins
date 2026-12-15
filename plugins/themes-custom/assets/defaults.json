@@ -1,3 +1,26 @@
 {
-  "themes": []
+  "themes": [
+    {
+      "id": "ocean",
+      "name": "Oceano",
+      "background": "#0B1D2A",
+      "text": "#D6ECFF",
+      "accent": "#2E8BC0"
+    },
+    {
+      "id": "midnight",
+      "name": "Meia-noite",
+      "background": "#101018",
+      "text": "#F2F0FF",
+      "accent": "#9070E8"
+    },
+    {
+      "id": "forest",
+      "name": "Floresta",
+      "background": "#102219",
+      "text": "#E3F3E8",
+      "accent": "#58A878"
+    }
+  ],
+  "iconPacks": []
 }

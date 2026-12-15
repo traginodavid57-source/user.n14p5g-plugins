@@ -42,10 +42,24 @@ private class FilePickerController {
         scope.registerNativeAsyncMethod("file-picker.pickFolder") {
             pickFolder()
         }
+        scope.registerNativeAsyncMethod("file-picker.saveFile") { args ->
+            val fileName = args.getOrNull(0) as? String
+                ?: throw IllegalArgumentException("Missing file name")
+            val mimeType = args.getOrNull(1) as? String
+                ?: throw IllegalArgumentException("Missing MIME type")
+            val contents = args.getOrNull(2) as? String
+                ?: throw IllegalArgumentException("Missing file contents")
+            saveFile(fileName, mimeType, contents)
+        }
         scope.registerNativeAsyncMethod("file-picker.readFile") { args ->
             val source = args.firstOrNull() as? String
                 ?: throw IllegalArgumentException("Missing file source")
             readFile(source)
+        }
+        scope.registerNativeAsyncMethod("file-picker.readText") { args ->
+            val source = args.firstOrNull() as? String
+                ?: throw IllegalArgumentException("Missing file source")
+            readText(source)
         }
     }
 
@@ -97,6 +111,22 @@ private class FilePickerController {
             Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
         }
 
+    private suspend fun saveFile(fileName: String, mimeType: String, contents: String): String {
+        val uri = launchPicker {
+            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = mimeType
+                putExtra(Intent.EXTRA_TITLE, fileName)
+            }
+        }
+        val currentActivity = activity
+            ?: throw IllegalStateException("File picker activity is not available")
+        currentActivity.contentResolver.openOutputStream(uri, "wt")?.use {
+            it.write(contents.toByteArray(Charsets.UTF_8))
+        } ?: throw IllegalStateException("Unable to create file at $uri")
+        return uri.toString()
+    }
+
     private suspend fun launchPicker(
         intent: () -> Intent,
     ): String {
@@ -117,8 +147,16 @@ private class FilePickerController {
     }
 
     private fun readFile(source: String): String {
+        return Base64.encodeToString(readBytes(source), Base64.NO_WRAP)
+    }
+
+    private fun readText(source: String): String {
+        return readBytes(source).toString(Charsets.UTF_8)
+    }
+
+    private fun readBytes(source: String): ByteArray {
         val uri = Uri.parse(source)
-        val bytes = if (uri.scheme == "content" || uri.scheme == "file") {
+        return if (uri.scheme == "content" || uri.scheme == "file") {
             val currentActivity = activity
                 ?: throw IllegalStateException("File picker activity is not available")
             currentActivity.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -126,7 +164,6 @@ private class FilePickerController {
         } else {
             java.io.File(source).inputStream().use { it.readBytes() }
         }
-        return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
     private fun handleResult(resultCode: Int, data: Intent?) {
