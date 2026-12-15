@@ -155,6 +155,10 @@ function boundedDefault(value: number | undefined, fallback: number, min: number
 // ---------------------------------------------------------------------------
 // Storage. Every write replaces the whole object, so keys can never be lost
 // (deleting a theme used to wipe icon packs) and removed keys really go away.
+//
+// NOTE: do not use object-rest destructuring with a computed key
+// (`const { [k]: _, ...rest } = obj`): the SWC version used by the build
+// panics on it. Copy the object and `delete` the key instead.
 // ---------------------------------------------------------------------------
 
 async function readStore(): Promise<Required<Storage>> {
@@ -916,6 +920,13 @@ function ThemesTab({ entries }: { entries: Array<[string, ThemeEntry]> }) {
     notify(keepsLocal ? 'Duplicado sem o wallpaper local (escolha outro se quiser).' : 'Duplicado. Salve para criar.')
   }
 
+  const removeToken = (name: string) => {
+    const rest = { ...(tc.tokens ?? {}) }
+    delete rest[name]
+    setTC({ tokens: rest })
+    if (token === name) setToken(null)
+  }
+
   const tokenNames = Object.keys(Tokens.SemanticColor)
   const query = tokenFilter.trim().toUpperCase()
   const matches = query.length >= 2 ? tokenNames.filter(n => n.includes(query)).slice(0, 8) : []
@@ -1019,11 +1030,7 @@ function ThemesTab({ entries }: { entries: Array<[string, ThemeEntry]> }) {
                   icon={TrashIcon}
                   size="sm"
                   variant="destructive"
-                  onPress={() => {
-                    const { [n]: _removed, ...rest } = tc.tokens ?? {}
-                    setTC({ tokens: rest })
-                    if (token === n) setToken(null)
-                  }}
+                  onPress={() => removeToken(n)}
                 />
               }
             />
@@ -1107,7 +1114,7 @@ function IconsTab({ iconPacks }: { iconPacks: Array<[string, IconPackEntry]> }) 
     const next: IconPackEntry = { ...pack, icons: { ...pack.icons, [name]: path } }
 
     await writeStore({ iconPacks: { ...cur.iconPacks, [MY_ICONS_ID]: next } })
-    if (isLocal(previous)) await rm(previous).catch(() => {})
+    if (isLocal(previous)) await rm(previous!).catch(() => {})
     try {
       registerIconPack(MY_ICONS_ID, next)
     } catch {}
@@ -1127,12 +1134,14 @@ function IconsTab({ iconPacks }: { iconPacks: Array<[string, IconPackEntry]> }) 
     const cur = await readStore()
     const pack = cur.iconPacks[MY_ICONS_ID]
     if (!pack) return
-    const { [name]: removed, ...icons } = pack.icons
+    const icons = { ...pack.icons }
+    const removed = icons[name]
+    delete icons[name]
     const iconPacksNext = { ...cur.iconPacks }
     if (Object.keys(icons).length) iconPacksNext[MY_ICONS_ID] = { ...pack, icons }
     else delete iconPacksNext[MY_ICONS_ID]
     await writeStore({ iconPacks: iconPacksNext })
-    if (isLocal(removed)) await rm(removed).catch(() => {})
+    if (isLocal(removed)) await rm(removed!).catch(() => {})
     notify('Ícone removido. Recarregue o app para aplicar.')
   }
 
