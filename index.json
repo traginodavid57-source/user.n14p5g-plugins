@@ -411,6 +411,29 @@
         }
       }
     },
+    "dm-categories": {
+      "name": "Categorias de DMs",
+      "description": "Organize conversas diretas em categorias recolhíveis.",
+      "author": "user.n14p5g",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/dm-categories@1.0.0.zip",
+          "sha256": "97a7c8b54ecaadf1e0644fc7646b7d8f5b13487b8bb8b648442dbbe6d9a7888f",
+          "size": 4111,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "file-picker": {
       "name": "File Picker",
       "description": "Seletor SAF para escolher, importar e exportar arquivos e pastas.",
