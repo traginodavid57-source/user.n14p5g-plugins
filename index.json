@@ -298,10 +298,10 @@
     },
     "customthemes": {
       "name": "Custom Themes",
-      "description": "Crie temas personalizados com wallpaper (inclusive GIF/WebP animado) e cores.",
+      "description": "Crie temas personalizados com wallpaper (inclusive GIF/WebP animado), cores por base, controle fino e pacotes de ícones.",
       "author": "user.n14p5g",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.1.0"
       },
       "versions": {
         "1.0.0": {
@@ -371,6 +371,27 @@
           "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customthemes@1.0.3.zip",
           "sha256": "578d92d55c3b08bc6b7b85d2f4117513d0e7cc841783e42e19acc115aeb37ec2",
           "size": 1934465,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": ">=1 <2"
+            },
+            "valenced.settings.themes": {},
+            "file-picker": {
+              "version": "*",
+              "optional": true
+            }
+          }
+        },
+        "1.1.0": {
+          "url": "https://traginodavid57-source.github.io/user.n14p5g-plugins/pool/customthemes@1.1.0.zip",
+          "sha256": "a3338c404b7a3321aba7443bd947ee418bcd393824a94cba6813ab2dc52adf79",
+          "size": 1937008,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
