@@ -1,11 +1,14 @@
 import { ActionSheetActionCreators } from '@valenced/discord/actions';
 import { Design } from '@valenced/discord/design';
 import { Stores } from '@valenced/discord/flux';
+import { getModules } from '@valenced/modules/finders';
+import { withProps } from '@valenced/modules/finders/filters';
 import { before } from '@valenced/patcher';
 import type { PluginSettingsComponent } from '@valenced/plugins/types';
 import {
   Children,
   type ComponentProps,
+  type ElementType,
   type ReactElement,
   type ReactNode,
   cloneElement,
@@ -44,6 +47,9 @@ interface PrivateChannelStores {
   PrivateChannelSortStore?: {
     getPrivateChannelIds(): string[];
   };
+  ChannelStore?: {
+    getSortedPrivateChannels?(): Array<{ id?: string }>;
+  };
 }
 
 interface ActionSheetTreeProps {
@@ -74,6 +80,7 @@ let storage: ComponentProps<
 >['api']['jsonStorage'];
 let reportError: (error: unknown) => void = (error) => console.error(error);
 let unpatch: (() => boolean) | undefined;
+const unpatchListHooks: Array<() => boolean> = [];
 let unpatchDMMenu: (() => void) | undefined;
 let writeQueue = Promise.resolve();
 let categoryIdCounter = 0;
@@ -83,7 +90,12 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 function privateChannelIds() {
   const stores = Stores as unknown as PrivateChannelStores;
-  return new Set(stores.PrivateChannelSortStore?.getPrivateChannelIds().map(String) ?? []);
+  const ids = new Set<string>();
+  for (const id of stores.PrivateChannelSortStore?.getPrivateChannelIds() ?? [])
+    if (typeof id === 'string') ids.add(id);
+  for (const channel of stores.ChannelStore?.getSortedPrivateChannels?.() ?? [])
+    if (typeof channel.id === 'string') ids.add(channel.id);
+  return ids;
 }
 
 function itemChannelId(item: unknown) {
@@ -103,11 +115,8 @@ function dmChannelId(item: unknown, privateIds: Set<string>) {
 
 function looksLikeDMList(data: readonly unknown[], privateIds: Set<string>) {
   const itemsWithIds = data.filter(itemChannelId);
-  return (
-    itemsWithIds.length > 0 &&
-    itemsWithIds.filter((item) => dmChannelId(item, privateIds)).length >=
-      Math.ceil(itemsWithIds.length * 0.6)
-  );
+  if (!itemsWithIds.length || privateIds.size === 0) return false;
+  return itemsWithIds.some((item) => dmChannelId(item, privateIds));
 }
 
 function isCategoryHeader(item: unknown): item is CategoryHeaderItem {
@@ -182,6 +191,9 @@ function channelIdFrom(value: unknown) {
   if (isObject(channel) && typeof channel.id === 'string') return channel.id;
   if (isObject(value.privateChannel) && typeof value.privateChannel.id === 'string')
     return value.privateChannel.id;
+  if (isObject(value.channel) && typeof value.channel.channelId === 'string')
+    return value.channel.channelId;
+  if (typeof value.id === 'string' && privateChannelIds().has(value.id)) return value.id;
   if (typeof value.channelId === 'string') return value.channelId;
   if (typeof value.channel_id === 'string') return value.channel_id;
   return undefined;
@@ -245,7 +257,12 @@ function appendCategoryActions(tree: ReactNode, channelId: string, sheetKey: str
 function installDMActionMenu() {
   unpatchDMMenu = before(ActionSheetActionCreators, 'openLazy', (args) => {
     const [promise, key, context] = args as unknown as [Promise<LazyActionSheet>, string, unknown];
-    if (key !== 'DMListLongPressActionSheet' || !promise?.then) return args;
+    if (
+      !/^(?:DM|DirectMessage|PrivateChannel).*LongPress.*(?:ActionSheet|Sheet|Menu)?$/i.test(key) &&
+      !/^(?:DM|DirectMessage|PrivateChannel).*?(?:ActionSheet|Sheet|Menu)$/i.test(key)
+    )
+      return args;
+    if (!promise?.then) return args;
 
     const channelId = channelIdFrom(context);
     if (!channelId) return args;
@@ -547,10 +564,28 @@ export default plugin<{ jsonStorage: Storage }>({
       if (!looksLikeDMList(props.data, privateChannelIds())) return element;
       return <EnhancedList element={element as ReactElement<RuntimeListProps>} />;
     });
+
+    getModules(withProps('FlashList'), (exports) => {
+      const candidate = (exports as { FlashList?: unknown }).FlashList;
+      if (
+        (typeof candidate !== 'function' && typeof candidate !== 'object') ||
+        candidate === FlashList
+      )
+        return;
+      unpatchListHooks.push(
+        api.unscoped.react.jsxRuntime.afterJSX(candidate as ElementType, (element) => {
+          const props = element.props as RuntimeListProps;
+          if (!Array.isArray(props.data) || !props.renderItem) return element;
+          if (!looksLikeDMList(props.data, privateChannelIds())) return element;
+          return <EnhancedList element={element as ReactElement<RuntimeListProps>} />;
+        })
+      );
+    });
   },
   stop() {
     unpatch?.();
     unpatch = undefined;
+    for (const cleanup of unpatchListHooks.splice(0)) cleanup();
     unpatchDMMenu?.();
     unpatchDMMenu = undefined;
   },
